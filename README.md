@@ -6,8 +6,9 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/XxPacificxX/QuAIsar/actions/workflows/tests.yml"><img src="https://github.com/XxPacificxX/QuAIsar/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/Created%20with-Claude%20Code-D97757" alt="Created with Claude Code"></a>
-  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/python-3.12%20%7C%203.14-3776AB" alt="Tested on Python 3.12 and 3.14">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
 
@@ -23,8 +24,18 @@ Every project runs end to end on a CPU laptop in minutes and writes its results 
 | 4 | `p4_qml_ids` | Do quantum classifiers help intrusion detection? | quantum kernel SVM, VQC | network intrusion data | classical baselines |
 | 5 | `p5_pqc_sidechannel` | Can deep learning extract ML-KEM secrets from power traces? | post-quantum crypto target | side-channel attack | 1-D CNN vs templates |
 | 6 | `p6_lwe_ml_attack` | Can a neural net recover an LWE secret? | lattice crypto (PQC basis) | cryptanalysis | SALSA-style model + distinguisher |
-| 7 | `p7_adversarial_qml` | Are quantum classifiers robust to adversarial inputs? | VQC | evasion attacks | FGSM / PGD, adversarial training |
+| 7 | `p7_adversarial_qml` | Are quantum classifiers robust to adversarial inputs? | VQC | evasion attacks | FGSM, PGD, Auto-PGD, SPSA, Square |
 | 8 | `p8_rl_quantum` | Can RL learn to decode quantum errors? | surface code QEC | protecting quantum info | Deep Q-Network vs MWPM |
+
+## Headline result
+
+<p align="center">
+  <img src="paper/figures/fig_ranking.png" alt="Robust accuracy of a quantum classifier, a classical network with the same sine/cosine encoding, and a plain classical network, under a single-step attack (left) and the strongest attack (right)" width="760">
+</p>
+
+**Quantum classifiers only look robust.** Across 15 trained models (4–8 qubits), a single-step attack (FGSM) leaves an angle-encoded quantum classifier at 44% accuracy at ε = 0.3, more than a classical network keeps. A strong iterative attack takes it to 0%. That still holds when the attacker sees only noisy 100-shot measurements, as on real hardware. The cause is the periodic angle encoding, which makes one big attack step overshoot, not genuine robustness.
+
+📝 Full write-up: [research paper (draft)](paper/QuAIsar-p7-paper.pdf).
 
 ## Get your own copy
 
@@ -81,6 +92,8 @@ python -m venv .venv
 `<venv-python>` is `.venv\Scripts\python.exe` on Windows and `.venv/bin/python` on macOS / Linux. On macOS, drop the `--index-url` part.
 </details>
 
+**Reproducing the published numbers exactly:** `requirements.txt` is unpinned, so the projects install on any recent Python. [`requirements-lock.txt`](requirements-lock.txt) lists the exact versions that produced the published results, paper and reports (Python 3.14.3), with install instructions at the top.
+
 ## Run a project
 
 Activate the environment, then run any project from the repository root:
@@ -96,6 +109,19 @@ python p4_qml_ids/run.py
 ```
 
 You can skip activation by calling the environment's Python directly, for example `.venv\Scripts\python.exe p4_qml_ids\run.py`. That also works on machines where security policy blocks activation scripts. Every script takes `--help`, and results go to `results/<project>/`.
+
+## Tests
+
+```
+python -m pip install pytest
+python -m pytest
+```
+
+The tests (`tests/`, a few seconds) check the maths the results depend on: the surface code's stabilisers and logical operators, LWE sampling and verification, the side-channel hypothesis scoring, the periodicity of the quantum and SinMLP models, that attacks stay inside their threat ball, and the paper renderer. GitHub Actions runs them on every push (badge at the top).
+
+## Citing
+
+GitHub's **Cite this repository** button (from [`CITATION.cff`](CITATION.cff)) gives APA and BibTeX entries for the code.
 
 ## Start your own project
 

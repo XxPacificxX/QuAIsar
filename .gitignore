@@ -4,3 +4,4 @@ __pycache__/
 .ipynb_checkpoints/
 # large downloaded datasets (see README for sources)
 */data/
+.pytest_cache/

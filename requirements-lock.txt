@@ -1,0 +1,22 @@
+# Exact versions that produced the published results, paper and reports
+# (Python 3.14.3, Windows 11, CPU only).
+#
+# requirements.txt stays unpinned so the projects install on any recent Python.
+# Use this file to reproduce the published numbers as closely as possible:
+#
+#   python -m pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+#   python -m pip install -r requirements-lock.txt
+#
+# (On macOS, install torch==2.15.0 from PyPI instead of the CPU index.)
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+pandas==3.1.1
+matplotlib==3.11.2
+xgboost==3.4.1
+gymnasium==1.4.0
+pennylane==0.45.1
+PyMatching==2.4.0
+torch==2.15.0
+python-docx==1.2.0
+pillow==13.0.0

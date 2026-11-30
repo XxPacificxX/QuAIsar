@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below."
+title: "QuAIsar: Quantum × Cyber × AI research lab"
+abstract: >-
+  Five reproducible experiments at the intersection of quantum computing,
+  cybersecurity and AI, including a study showing that single-step attacks
+  overstate the adversarial robustness of angle-encoded quantum classifiers.
+authors:
+  - family-names: Koppelmann
+    given-names: Michael
+type: software
+license: MIT
+repository-code: "https://github.com/XxPacificxX/QuAIsar"
+date-released: "2026-11-30"
+keywords:
+  - quantum computing
+  - quantum machine learning
+  - adversarial machine learning
+  - post-quantum cryptography
+  - cybersecurity

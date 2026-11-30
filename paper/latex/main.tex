@@ -15,11 +15,11 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Several studies report that variational quantum classifiers resist adversarial examples better than classical networks, often on the basis of single-step or few-step gradient attacks. We revisit this claim for angle-encoded classifiers with data re-uploading, applying the gradient-masking checklist from the adversarial machine learning literature: iterative attacks with restarts, a line search along the single-step direction, a gradient-free attack, transfer attacks and an unbounded sanity check. Across 15 trained runs of each model (3 qubit counts: 5 seeds at $n=4$, 5 seeds at $n=6$, 5 seeds at $n=8$), FGSM leaves the quantum classifier at 44\% accuracy at $\varepsilon=0.3$, while 50-step PGD with restarts reduces it to 0\%; under the strong attack the quantum model is \emph{less} robust than a classical MLP at $\varepsilon=0.2$ (2\% vs 16\%), reversing the ranking FGSM suggests. Gradients are not obfuscated: the gradient-free attack beats white-box PGD in only 1 of 60 run--budget pairs, at $\varepsilon=0.05$, and unbounded attacks leave at most 6\% accuracy. Instead, the single-step attack fails because angle encoding makes the model a trigonometric polynomial of its input, whose curvature inside the threat ball grows with the encoding frequency and the perturbation budget, as a Bernstein-type bound predicts. Lowering the encoding frequency all but removes the effect (FGSM$-$PGD gap +0.02 at $s=0.25$ vs +0.52 at $s=1.5$), and a classical network given the same sinusoidal features shows the same failure in kind, at 20\%--49\% of the quantum model's magnitude. The apparent robustness comes from a weak attack meeting a periodic encoding, not from genuine robustness. We recommend iterative, multi-restart evaluation as the minimum standard for robustness claims about quantum classifiers.
+Several studies report that variational quantum classifiers resist adversarial examples better than classical networks, often on the basis of single-step or few-step gradient attacks. We revisit this claim for angle-encoded classifiers with data re-uploading, applying the gradient-masking checklist from the adversarial machine learning literature: iterative attacks with restarts, a line search along the single-step direction, a gradient-free attack, transfer attacks and an unbounded sanity check. Across 15 trained runs of each model (3 qubit counts: 5 seeds at $n=4$, 5 seeds at $n=6$, 5 seeds at $n=8$), FGSM leaves the quantum classifier at 44\% accuracy at $\varepsilon=0.3$, while 50-step PGD with restarts reduces it to 0\%; under the strong attack the quantum model is \emph{less} robust than a classical MLP at $\varepsilon=0.2$ (2\% vs 16\%), reversing the ranking FGSM suggests. Gradients are not obfuscated: the gradient-free attack beats white-box PGD in only 1 of 60 run--budget pairs, at $\varepsilon=0.05$, and unbounded attacks leave at most 6\% accuracy. Instead, the single-step attack fails because angle encoding makes the model a trigonometric polynomial of its input, whose curvature inside the threat ball grows with the encoding frequency and the perturbation budget, as a Bernstein-type bound predicts. Lowering the encoding frequency all but removes the effect (FGSM$-$PGD gap +0.02 at $s=0.25$ vs +0.52 at $s=1.5$), and a classical network given the same sinusoidal features shows the same failure in kind, at 20\%--49\% of the quantum model's magnitude. An attacker who sees only 100-shot estimates of the circuit output, with parameter-shift gradients, still reduces accuracy to at most 1\% at $\varepsilon=0.3$ in every run. The apparent robustness comes from a weak attack meeting a periodic encoding, not from genuine robustness. We recommend iterative, multi-restart evaluation as the minimum standard for robustness claims about quantum classifiers.
 \end{abstract}
 
 \section{Introduction}\label{sec:intro}
-Adversarial examples, inputs altered by small perturbations that change a model's prediction~\cite{goodfellow2015,madry2018}, are a central security concern for machine learning. As quantum machine learning matures, a growing literature asks whether quantum classifiers are more or less vulnerable than classical ones~\cite{liu2020,lu2020}. Several works report an advantage: quantum variational classifiers resisting attacks crafted on classical networks~\cite{west2022}, measured robustness on superconducting hardware attributed to noise-induced gradient attenuation~\cite{hwbench2025}, and defenses that deliberately hide gradients through randomized encodings~\cite{gong2022}. A recent systematization finds the opposite under white-box attacks~\cite{sok2025}.
+Adversarial examples, inputs altered by small perturbations that change a model's prediction~\cite{goodfellow2015,madry2018}, are a central security concern for machine learning. As quantum machine learning matures, a growing literature asks whether quantum classifiers are more or less vulnerable than classical ones~\cite{liu2020,lu2020}. Several works report an advantage: quantum variational classifiers resisting attacks crafted on classical networks~\cite{west2022}, measured robustness on superconducting hardware attributed to noise-induced gradient attenuation~\cite{hwbench2025}, and defenses that deliberately hide gradients through randomized encodings~\cite{gong2022}. A recent systematization finds the opposite under white-box attacks~\cite{sok2025}. Provable robustness bounds that depend on the data encoding have also been derived~\cite{dowling2024}, and applied work on quantum security models continues to evaluate robustness with FGSM and PGD~\cite{qmaldetect2026}.
 
 Classical adversarial machine learning learned, at some cost, that apparent robustness is often an artifact of the evaluation. Defenses that \emph{mask} gradients, making them uninformative to the attacker without making the model robust, repeatedly passed gradient-based evaluations and then fell to adaptive attacks~\cite{athalye2018,uesato2018,tramer2020}. The resulting evaluation guidelines~\cite{carlini2019,croce2020} are rarely applied in full to quantum models. Of the works above, none reports the standard masking diagnostics for angle-encoded classifiers.
 
@@ -30,6 +30,7 @@ We apply them. Our subject is the most common architecture in the quantum advers
 \item \textbf{Evidence that single-step attacks overstate VQC robustness}, to the point of reversing the robustness ranking against a classical network.
 \item \textbf{A mechanism.} Angle encoding makes the classifier a trigonometric polynomial of its input. A Bernstein-type bound links the curvature inside the threat ball to the encoding frequency and perturbation budget, explaining when a single gradient-sign step overshoots.
 \item \textbf{A classical control that isolates the cause.} An MLP on sinusoidal features with the same frequency content (SinMLP) reproduces the effect in kind, and an encoding-frequency sweep shows the encoding frequency controls it in both models.
+\item \textbf{A hardware-realistic attacker.} With expectation values estimated from as few as 100 measurement shots and gradients from the parameter-shift rule, iterative attacks remain fully effective; only score-based black-box attacks degrade.
 \end{itemize}
 \section{Background}\label{sec:bg}
 \subsection{Attacks and gradient masking}
@@ -130,7 +131,7 @@ MLP & +0.02 & 0\% & 0\% & 0\% & 0.01 & 0.00 \\
 \end{tabular}
 \end{table}
 
-Table \ref{tab:checklist} separates two explanations. The large FGSM-PGD gap for the VQC (+0.44) is the classic masking symptom. Yet the other symptoms are absent. At $\varepsilon=0.3$ the gradient-free SPSA attack beats PGD in 0\% of VQC runs, and across all budgets the gradient-free attack beats white-box PGD in only 1 of 60 run--budget pairs, at $\varepsilon=0.05$. Transfer from the MLP is weaker than white-box PGD (accuracy 0.24), and unbounded attacks leave at most 0.06. The VQC's gradients are informative; iterative attacks using them succeed. What fails is the single linearization. On 71\% of test points the margin along the FGSM ray turns around before the full step. A line search along the same direction recovers only 43\% of the gap, so the gradient sign at $x$ is itself a poor guide a distance $\varepsilon$ away, as the curvature bound predicts.
+Table \ref{tab:checklist} separates two explanations. The large FGSM-PGD gap for the VQC (+0.44) is the classic masking symptom. Yet the other symptoms are absent. At $\varepsilon=0.3$ the gradient-free SPSA attack beats PGD in 0\% of VQC runs, and across all budgets the gradient-free attack beats white-box PGD in only 1 of 60 run--budget pairs, at $\varepsilon=0.05$. Transfer from the MLP is weaker than white-box PGD (accuracy 0.24), and unbounded attacks leave at most 0.06. The VQC's gradients are informative; iterative attacks using them succeed. What fails is the single linearization. On 71\% of test points the margin along the FGSM ray turns around before the full step. A line search along the same direction recovers only 43\% of the gap, so the gradient sign at $x$ is itself a poor guide a distance $\varepsilon$ away, as the curvature bound predicts. Preliminary runs with two stronger attacks ($n=4$, 4 seeds) agree. Auto-PGD~\cite{croce2020} leaves the VQC at 0\% at $\varepsilon=0.3$, as PGD does (0\%), and the score-based Square attack~\cite{andriushchenko2020}, which never uses gradients, never beats PGD for any model or budget.
 
 The SinMLP, which shares the VQC's per-feature input frequencies but nothing quantum, shows the same symptoms in kind but smaller (pooled gap +0.14, 44\% non-monotone). Its gap is 49\% of the VQC's at $n=4$, 25\% of the VQC's at $n=6$, 20\% of the VQC's at $n=8$. The VQC's gap holds steady as $n$ grows (+0.42, +0.45, +0.47), while the SinMLP's shrinks. A plausible reason, which we leave to future work, is that the entangling layers give the VQC every combined frequency $\omega\cdot x$ across features directly, whereas the SinMLP sees per-feature frequencies and must build combinations in its hidden layers. The ReLU MLP shows a gap of only +0.02 and 0\% non-monotone points. The transfer results also qualify earlier observations that classical adversarial examples transfer poorly to quantum classifiers~\cite{west2022}: here too transfer is weaker than white-box PGD, but white-box PGD defeats the VQC completely, so poor transfer is not evidence of robustness.
 
@@ -171,25 +172,56 @@ Figure \ref{fig:rays} shows the overshoot directly. For the VQC the median margi
 
 The sweep (Figure \ref{fig:sweep}, Table \ref{tab:sweep}) tests the causal prediction. Raising the encoding frequency from $s=0.25$ to $s=1.5$ raises the VQC's FGSM-PGD gap from +0.02 to +0.52; at $s=2$ it eases to +0.42 as clean accuracy falls to 85\% (from 96\% at $s=1$), which caps how large the gap can be. The SinMLP's gap rises from +0.04 to +0.30, while the ReLU MLP stays at +0.03. The share of overshooting points rises monotonically with $s$ for the VQC. Apparent FGSM robustness can therefore be dialled up or down through a classical hyperparameter of the encoding, with no change to the quantum part of the model.
 
+\subsection{Attackers limited to measurement shots}
+On quantum hardware an attacker never sees the exact circuit output, only averages over a finite number of measurement shots, and must estimate input gradients from such averages. Shot noise cannot occur in a classical model, so it is a natural candidate for genuinely quantum gradient masking. We therefore repeat the evaluation with an attacker who sees each expectation value only as an $N$-shot estimate, $N\in\{10{,}000, 1{,}000, 100\}$, and computes input gradients with the parameter-shift rule~\cite{mitarai2018,schuld2019grad} on those noisy estimates. The models are the same trained VQCs, and success is scored on the exact model (15 runs over $n\in\{4,6,8\}$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_shots.png}
+\caption{VQC accuracy under FGSM, PGD-50x5 and the score-based Square attack when the attacker only sees $N$-shot estimates (mean $\pm$ s.d. over 15 runs). Lower is a stronger attack.}
+\label{fig:shots}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{VQC accuracy in \% (mean $\pm$ s.d. over 15 runs) against an attacker with $N$ shots per expectation value, at $\varepsilon=0.1$ and $\varepsilon=0.3$.}
+\label{tab:shots}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Shots} & \textbf{FGSM 0.1} & \textbf{PGD 0.1} & \textbf{Square 0.1} & \textbf{FGSM 0.3} & \textbf{PGD 0.3} & \textbf{Square 0.3} \\
+\midrule
+exact & 61 $\pm$ 9 & 44 $\pm$ 15 & 49 $\pm$ 14 & 44 $\pm$ 6 & 0 $\pm$ 0 & 3 $\pm$ 3 \\
+10,000 & 60 $\pm$ 9 & 45 $\pm$ 15 & 54 $\pm$ 10 & 45 $\pm$ 6 & 0 $\pm$ 0 & 7 $\pm$ 3 \\
+1,000 & 61 $\pm$ 9 & 46 $\pm$ 14 & 62 $\pm$ 7 & 45 $\pm$ 6 & 0 $\pm$ 0 & 18 $\pm$ 7 \\
+100 & 64 $\pm$ 8 & 49 $\pm$ 13 & 76 $\pm$ 5 & 46 $\pm$ 6 & 0 $\pm$ 0 & 29 $\pm$ 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Shot noise does not protect the VQC against the iterative attack. Even with only 100 shots per expectation value, PGD-50x5 reduces accuracy to at most 1\% at $\varepsilon=0.3$ in every run (Figure \ref{fig:shots}, Table \ref{tab:shots}); at $\varepsilon=0.1$ it is only slightly weaker than with exact gradients (49\% vs 44\% accuracy). FGSM is unchanged (44\% exact, 46\% at 100 shots): its failure comes from curvature, not from noisy gradients. The score-based Square attack is the only one that degrades, from 3\% to 29\% at $\varepsilon=0.3$ (at $n=8$: 3\% to 38\%), because comparing noisy scores of nearby inputs needs many shots. It never beats white-box PGD. A hardware-realistic attacker is therefore no weaker than the exact white-box attacker, and shot noise adds no masking that iterative attacks fail to overcome.
+
 \section{Discussion}\label{sec:discussion}
 \textbf{What the results do and do not show.} They do not show that quantum classifiers are inherently less robust. Clean accuracy is matched, and the strongest attacks defeat all three models at large budgets. They show that FGSM is not a valid robustness measure for angle-encoded models: its failure is predictable from the encoding spectrum, vanishes at low encoding frequency, and appears in smaller form in classical models with the same per-feature spectrum. Robustness claims based on single-step attacks, or on attacks that are only weak against periodic models, should be re-examined.
 
-\textbf{Relation to gradient masking.} In the taxonomy of~\cite{athalye2018} the effect is neither shattered nor stochastic gradients, and not vanishing gradients in the barren-plateau sense~\cite{mcclean2018}. It is high curvature: the gradient is correct but only locally useful. This is the benign form of masking: standard iterative attacks remove it, and gradient-free attacks confirm that nothing else is hidden. Mechanisms that do hide gradients, such as hardware noise~\cite{hwbench2025} or randomized encodings~\cite{gong2022}, need the full adaptive-attack treatment~\cite{tramer2020}.
+\textbf{Relation to gradient masking.} In the taxonomy of~\cite{athalye2018} the effect is neither shattered nor stochastic gradients, and not vanishing gradients in the barren-plateau sense~\cite{mcclean2018}. It is high curvature: the gradient is correct but only locally useful. This is the benign form of masking: standard iterative attacks remove it, and gradient-free attacks confirm that nothing else is hidden. Mechanisms that do hide gradients, such as hardware noise~\cite{hwbench2025} or randomized encodings~\cite{gong2022}, need the full adaptive-attack treatment~\cite{tramer2020}. The most basic hardware effect, shot noise on the attacker's side, does not provide such protection here.
+
+\textbf{Relation to robustness guarantees.} Provable bounds for quantum classifiers~\cite{dowling2024} limit what \emph{any} attack can achieve. Our results concern the other side of the gap: how far a weak attack can fall short of the attacks that matter. The two are complementary. A certified bound is only as informative as the empirical attacks it is compared with, and FGSM-based comparisons overstate how close a model is to its bound.
 
 \textbf{Recommendations.} Robustness evaluations of quantum classifiers should report (i) iterative attacks with random restarts as the primary metric, (ii) the FGSM-PGD gap and an unbounded-attack sanity check, (iii) at least one gradient-free attack, and (iv) a classical baseline matched on input encoding, so that effects of the encoding are not credited to quantumness.
 
 \section{Limitations}\label{sec:limits}
 \begin{itemize}
-\item Simulations are exact: no shot noise or hardware noise, which may add genuinely stochastic masking.
+\item Models are trained and scored with exact simulation. Shot noise is modelled for the attacker only; hardware noise such as decoherence is not modelled, and noisy hardware may add genuinely stochastic masking.
 \item Scale is small: 4--8 qubits, one dataset (digits 3 vs 8, PCA-reduced) and one circuit family. Amplitude-encoded and larger models are not covered.
-\item SPSA's budget bounds the strength of the gradient-free check; a stronger score-based attack (e.g. Square Attack, AutoAttack~\cite{croce2020}) would tighten it.
+\item The stronger Auto-PGD and Square attacks so far cover $n=4$ with 4 seeds; extending them to every qubit count is in progress.
 \item The Bernstein bound is worst-case and loose in $n$; we use it for its scaling in $s\varepsilon$, which the sweep tests, not for its constant.
 \end{itemize}
 \section{Conclusion}\label{sec:conclusion}
 Angle-encoded quantum classifiers look robust to single-step attacks because their periodic encoding makes the loss curve inside the threat ball, not because they are robust. Strong iterative attacks remove the effect, the encoding frequency controls it, and a classical model with the same encoding reproduces it in smaller form. Evaluations of quantum adversarial robustness should adopt the same standards as classical ones.
 
 \section*{Reproducibility}
-All code, raw results and this manuscript's build script are available at https://github.com/XxPacificxX/QuAIsar. The experiments run on a laptop CPU: masking\_study.py produces Tables \ref{tab:main}--\ref{tab:checklist} and mechanism.py produces the mechanism figures. Every number in this paper is generated from the saved results files.
+All code, raw results and this manuscript's build script are available at https://github.com/XxPacificxX/QuAIsar. The experiments run on a laptop CPU: masking\_study.py produces Tables \ref{tab:main}--\ref{tab:checklist} and mechanism.py produces the mechanism figures, while followups.py produces the shot-limited attacker results (--exp shots) and the Auto-PGD and Square results (--exp attacks). Every number in this paper is generated from the saved results files.
 
 \section*{Use of AI tools}
 The experiment code, analysis and an initial draft of this manuscript were created with Claude Code (Anthropic). The author directed the research, reviewed the code, results and text, and takes full responsibility for the content.
@@ -202,7 +234,9 @@ The experiment code, analysis and an initial draft of this manuscript were creat
 \bibitem{west2022} M. T. West, S. M. Erfani, C. Leckie, M. Sevior, L. C. L. Hollenberg, and M. Usman. Benchmarking adversarially robust quantum machine learning at scale. arXiv:2211.12681, 2022.
 \bibitem{hwbench2025} Experimental robustness benchmarking of quantum neural networks on a superconducting quantum processor. arXiv:2505.16714, 2025.
 \bibitem{gong2022} W. Gong, D. Yuan, W. Li, and D.-L. Deng. Enhancing quantum adversarial robustness by randomized encodings. arXiv:2212.02531, 2022.
-\bibitem{sok2025} SoK: Critical evaluation of quantum machine learning for adversarial robustness. arXiv:2511.14989, 2025.
+\bibitem{sok2025} SoK: Critical evaluation of quantum machine learning for adversarial robustness. arXiv:2511.14989, 2025 (revised 2026).
+\bibitem{dowling2024} N. Dowling, M. T. West, A. Southwell, A. C. Nakhl, M. Sevior, M. Usman, and K. Modi. Adversarial robustness guarantees for quantum classifiers. arXiv:2405.10360, 2024.
+\bibitem{qmaldetect2026} Q-MALDetect: Quantum image-based malware detection and adversarial robustness analysis. arXiv:2610.26240, 2026.
 \bibitem{athalye2018} A. Athalye, N. Carlini, and D. Wagner. Obfuscated gradients give a false sense of security: Circumventing defenses to adversarial examples. ICML, 2018.
 \bibitem{uesato2018} J. Uesato, B. O'Donoghue, P. Kohli, and A. van den Oord. Adversarial risk and the dangers of evaluating against weak attacks. ICML, 2018.
 \bibitem{tramer2020} F. Tramèr, N. Carlini, W. Brendel, and A. Madry. On adaptive attacks to adversarial example defenses. NeurIPS, 2020.
@@ -215,6 +249,9 @@ The experiment code, analysis and an initial draft of this manuscript were creat
 \bibitem{digits} E. Alpaydin and C. Kaynak. Optical recognition of handwritten digits. UCI Machine Learning Repository, 1998.
 \bibitem{pennylane} V. Bergholm et al. PennyLane: Automatic differentiation of hybrid quantum-classical computations. arXiv:1811.04968, 2018.
 \bibitem{pytorch} A. Paszke et al. PyTorch: An imperative style, high-performance deep learning library. NeurIPS, 2019.
+\bibitem{andriushchenko2020} M. Andriushchenko, F. Croce, N. Flammarion, and M. Hein. Square Attack: A query-efficient black-box adversarial attack via random search. ECCV, 2020.
+\bibitem{mitarai2018} K. Mitarai, M. Negoro, M. Kitagawa, and K. Fujii. Quantum circuit learning. Physical Review A, 98:032309, 2018.
+\bibitem{schuld2019grad} M. Schuld, V. Bergholm, C. Gogolin, J. Izaac, and N. Killoran. Evaluating analytic gradients on quantum hardware. Physical Review A, 99:032331, 2019.
 \bibitem{mcclean2018} J. R. McClean, S. Boixo, V. N. Smelyanskiy, R. Babbush, and H. Neven. Barren plateaus in quantum neural network training landscapes. Nature Communications, 9:4812, 2018.
 \end{thebibliography}
 \end{document}

@@ -21,6 +21,33 @@ from pathlib import Path
 
 TOKEN = re.compile(r"(\$[^$]+\$|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[@[\w:,\-]+\]|\[#[\w:\-]+\])")
 
+def copy_retry(src, dst, tries=30):
+    """Copy via a temp file + atomic rename, retrying while Windows briefly locks the
+    target (antivirus, indexers and file previews hold freshly written images)."""
+    import os
+    import time
+
+    dst = Path(dst)
+    tmp = dst.with_name(dst.stem + ".tmp" + dst.suffix)
+    shutil.copyfile(src, tmp)
+    return replace_retry(tmp, dst, tries)
+
+
+def replace_retry(tmp, dst, tries=30):
+    """Atomically move a finished temp file into place, retrying while dst is locked."""
+    import os
+    import time
+
+    for i in range(tries):
+        try:
+            os.replace(tmp, dst)
+            return Path(dst)
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(min(2.0, 0.1 * 2 ** i))
+
+
 # ---------------------------------------------------------------- numbering
 def number_things(blocks):
     """Figure/table/proposition/section numbers by order of appearance."""
@@ -135,7 +162,7 @@ def to_latex(meta, blocks, refs, out_dir: Path):
             L += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
         elif kind == "figure":
             _, label, path, cap, width = b
-            shutil.copy(path, out_dir / "figures" / Path(path).name)
+            copy_retry(path, out_dir / "figures" / Path(path).name)
             L += [r"\begin{figure}[t]", r"\centering",
                   r"\includegraphics[width=" + f"{width:.2f}" + r"\linewidth]{figures/" + Path(path).name + "}",
                   r"\caption{" + tex_inline(cap) + "}", r"\label{" + label + "}", r"\end{figure}", ""]
@@ -146,7 +173,9 @@ def to_latex(meta, blocks, refs, out_dir: Path):
         L.append(r"\bibitem{" + k + "} " + tex_text(refs[k]))
     L += [r"\end{thebibliography}", r"\end{document}"]
     path = out_dir / "main.tex"
-    path.write_text("\n".join(L), encoding="utf-8")
+    tmp = out_dir / "main.tmp.tex"
+    tmp.write_text("\n".join(L), encoding="utf-8")
+    replace_retry(tmp, path)
     return path
 
 
@@ -336,5 +365,7 @@ def to_docx(meta, blocks, refs, path: Path):
         r = p.add_run(f"[{cites[k]}]  {refs[k]}"); r.font.size = Pt(9.5)
     doc.core_properties.title = meta["title"].replace("*", "")
     doc.core_properties.author = meta["author"]
-    doc.save(path)
-    return path
+    path = Path(path)
+    tmp = path.with_name(path.stem + ".tmp" + path.suffix)
+    doc.save(tmp)
+    return replace_retry(tmp, path)

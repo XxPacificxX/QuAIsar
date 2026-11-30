@@ -73,6 +73,21 @@ class Data:
         self.e_mid = str(self.eps[-2]) if len(self.eps) > 1 else self.e_hi
         mech = RES / "mechanism.json"
         self.mech = json.loads(mech.read_text()) if mech.exists() else None
+        # follow-up experiments (p7_adversarial_qml/followups.py), used when present
+        fu = ROOT / "results" / "followups" / "p7"
+        sp, ap = fu / "raw_shots_q4-6-8.json", fu / "raw_attacks_q4-6-8.json"
+        self.shots = json.loads(sp.read_text()) if sp.exists() else None
+        self.strong = json.loads(ap.read_text()) if ap.exists() else None
+
+    def shot_vals(self, setting, attack, eps, n=None):
+        """Per-run VQC accuracy when the attacker only sees `setting` (exact or N shots)."""
+        return np.array([c[setting]["attacks"][attack][eps] for k, c in self.shots["cells"].items()
+                         if n is None or int(k.split("_")[0]) == n])
+
+    def shot_settings(self):
+        first = next(iter(self.shots["cells"].values()))
+        order = ["exact", "N=10000", "N=1000", "N=100", "N=10"]
+        return [s for s in order if s in first]
 
     def vals(self, model, key, eps=None, n=None):
         """Per-cell values of an attack accuracy (key = attack name) or of clean/nonmonotone/unbounded."""
@@ -97,6 +112,51 @@ class Data:
 
 
 # ---------------------------------------------------------------- figures made here
+def save_fig(fig, path, dpi=200, tries=30):
+    """Save via a temp file + atomic rename, retrying while Windows briefly locks the
+    target (antivirus, indexers and file previews open new images)."""
+    import os
+    import time
+
+    tmp = path.with_name(path.stem + ".tmp" + path.suffix)
+    fig.savefig(tmp, dpi=dpi)
+    for i in range(tries):
+        try:
+            os.replace(tmp, path)
+            return path
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(min(2.0, 0.1 * 2 ** i))
+
+
+def fig_shots(D):
+    """VQC accuracy under each attack as the attacker's shot budget shrinks."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    FIG.mkdir(exist_ok=True)
+    settings = D.shot_settings()
+    labels = ["exact" if s == "exact" else f"{int(s.split('=')[1]):,}" for s in settings]
+    eps_list = [str(e) for e in D.shots["args"]["eps"]]
+    styles = {"FGSM": ("#ef4444", "o"), "PGD-50x5": ("#111827", "D"), "Square-1k": ("#8b5cf6", "^")}
+    fig, axes = plt.subplots(1, len(eps_list), figsize=(9, 3.2), sharey=True, squeeze=False)
+    for ax, e in zip(axes[0], eps_list):
+        for attack, (col, mk) in styles.items():
+            m = [D.shot_vals(s, attack, e).mean() for s in settings]
+            sd = [D.shot_vals(s, attack, e).std() for s in settings]
+            ax.errorbar(range(len(settings)), m, yerr=sd, color=col, marker=mk, capsize=3, lw=1.8, label=attack)
+        ax.set_xticks(range(len(settings))); ax.set_xticklabels(labels)
+        ax.set_xlabel("attacker's shots per expectation value"); ax.set_title(f"ε = {e}", fontsize=10)
+        ax.grid(alpha=0.3); ax.set_ylim(-0.02, 1.0)
+    axes[0][0].set_ylabel("VQC accuracy under attack"); axes[0][0].legend(fontsize=8)
+    fig.tight_layout()
+    path = save_fig(fig, FIG / "fig_shots.png")
+    plt.close(fig)
+    return path
+
+
 def fig_ranking(D):
     import matplotlib
     matplotlib.use("Agg")
@@ -117,8 +177,8 @@ def fig_ranking(D):
         ax.set_title(title, fontsize=10); ax.grid(axis="y", alpha=0.3); ax.set_ylim(0, 1)
     axes[0].set_ylabel("robust accuracy"); axes[0].legend(fontsize=8)
     fig.tight_layout()
-    path = FIG / "fig_ranking.png"
-    fig.savefig(path, dpi=200); plt.close(fig)
+    path = save_fig(fig, FIG / "fig_ranking.png")
+    plt.close(fig)
     return path
 
 
@@ -130,13 +190,18 @@ REFS = {
     "uesato2018": "J. Uesato, B. O'Donoghue, P. Kohli, and A. van den Oord. Adversarial risk and the dangers of evaluating against weak attacks. ICML, 2018.",
     "carlini2019": "N. Carlini, A. Athalye, N. Papernot, W. Brendel, J. Rauber, D. Tsipras, I. Goodfellow, A. Madry, and A. Kurakin. On evaluating adversarial robustness. arXiv:1902.06705, 2019.",
     "croce2020": "F. Croce and M. Hein. Reliable evaluation of adversarial robustness with an ensemble of diverse parameter-free attacks. ICML, 2020.",
+    "andriushchenko2020": "M. Andriushchenko, F. Croce, N. Flammarion, and M. Hein. Square Attack: A query-efficient black-box adversarial attack via random search. ECCV, 2020.",
+    "dowling2024": "N. Dowling, M. T. West, A. Southwell, A. C. Nakhl, M. Sevior, M. Usman, and K. Modi. Adversarial robustness guarantees for quantum classifiers. arXiv:2405.10360, 2024.",
+    "qmaldetect2026": "Q-MALDetect: Quantum image-based malware detection and adversarial robustness analysis. arXiv:2610.26240, 2026.",
+    "mitarai2018": "K. Mitarai, M. Negoro, M. Kitagawa, and K. Fujii. Quantum circuit learning. Physical Review A, 98:032309, 2018.",
+    "schuld2019grad": "M. Schuld, V. Bergholm, C. Gogolin, J. Izaac, and N. Killoran. Evaluating analytic gradients on quantum hardware. Physical Review A, 99:032331, 2019.",
     "tramer2020": "F. Tramèr, N. Carlini, W. Brendel, and A. Madry. On adaptive attacks to adversarial example defenses. NeurIPS, 2020.",
     "liu2020": "N. Liu and P. Wittek. Vulnerability of quantum classification to adversarial perturbations. Physical Review A, 101:062331, 2020.",
     "lu2020": "S. Lu, L.-M. Duan, and D.-L. Deng. Quantum adversarial machine learning. Physical Review Research, 2:033212, 2020.",
     "west2022": "M. T. West, S. M. Erfani, C. Leckie, M. Sevior, L. C. L. Hollenberg, and M. Usman. Benchmarking adversarially robust quantum machine learning at scale. arXiv:2211.12681, 2022.",
     "gong2022": "W. Gong, D. Yuan, W. Li, and D.-L. Deng. Enhancing quantum adversarial robustness by randomized encodings. arXiv:2212.02531, 2022.",
     "hwbench2025": "Experimental robustness benchmarking of quantum neural networks on a superconducting quantum processor. arXiv:2505.16714, 2025.",
-    "sok2025": "SoK: Critical evaluation of quantum machine learning for adversarial robustness. arXiv:2511.14989, 2025.",
+    "sok2025": "SoK: Critical evaluation of quantum machine learning for adversarial robustness. arXiv:2511.14989, 2025 (revised 2026).",
     "perezsalinas2020": "A. Pérez-Salinas, A. Cervera-Lierta, E. Gil-Fuster, and J. I. Latorre. Data re-uploading for a universal quantum classifier. Quantum, 4:226, 2020.",
     "schuld2021": "M. Schuld, R. Sweke, and J. J. Meyer. Effect of data encoding on the expressive power of variational quantum-machine-learning models. Physical Review A, 103:032430, 2021.",
     "schuld2020": "M. Schuld, A. Bocharov, K. M. Svore, and N. Wiebe. Circuit-centric quantum classifiers. Physical Review A, 101:032308, 2020.",
@@ -205,6 +270,34 @@ def content(D, author, affiliation, url):
         mech_seeds = M["args"]["seeds"]
         mech_n = M["args"]["qubits"]
 
+    SH = D.shots
+    if SH:
+        sh_set = D.shot_settings()
+        sh_eps = [str(x) for x in SH["args"]["eps"]]
+        sh_hi, sh_lo = sh_eps[-1], sh_eps[0]
+        fewest = sh_set[-1]
+        fewest_n = int(fewest.split("=")[1]) if fewest != "exact" else None
+        sh_runs = len(SH["cells"])
+        sh_qubits = sorted({int(k.split("_")[0]) for k in SH["cells"]})
+        pgd_worst_hi = max(D.shot_vals(s, "PGD-50x5", sh_hi).max() for s in sh_set)   # worst single run
+        sq = {s: D.shot_vals(s, "Square-1k", sh_hi).mean() for s in sh_set}
+        fg = {s: D.shot_vals(s, "FGSM", sh_hi).mean() for s in sh_set}
+        pg_lo = {s: D.shot_vals(s, "PGD-50x5", sh_lo).mean() for s in sh_set}
+        sq_beats = sum(int((D.shot_vals(s, "Square-1k", ee) < D.shot_vals(s, "PGD-50x5", ee) - 1e-9).sum())
+                       for s in sh_set for ee in sh_eps)
+        sq_pairs = sh_runs * len(sh_set) * len(sh_eps)
+        sq_by_n = {n: (D.shot_vals("exact", "Square-1k", sh_hi, n).mean(), D.shot_vals(fewest, "Square-1k", sh_hi, n).mean())
+                   for n in sh_qubits}
+    ST = D.strong
+    if ST:
+        st_cells = ST["cells"]
+        st_q = sorted({int(k.split("_")[0]) for k in st_cells})
+        st_get = lambda m, a, ee: float(np.mean([c[m]["attacks"][a][ee] for c in st_cells.values()]))
+        st_eps = [str(x) for x in ST["args"]["eps"]]
+        st_beats = sum(c[m]["attacks"]["Square-1k"][ee] < c[m]["attacks"]["PGD-50x5"][ee] - 1e-9
+                       for c in st_cells.values() for m in MODELS for ee in st_eps)
+        st_pairs = len(st_cells) * len(MODELS) * len(st_eps)
+
     title = "Single-Step Attacks Overstate the Adversarial Robustness of Angle-Encoded Quantum Classifiers"
     abstract = (
         "Several studies report that variational quantum classifiers resist adversarial examples better than "
@@ -227,6 +320,9 @@ def content(D, author, affiliation, url):
            f"{pct(max(ratio_by_n.values()))} of the quantum model's magnitude. " if M else
            f"A classical network given the same sinusoidal features shows the same failure in kind "
            f"({pct(ratio_sin)} of the quantum gap). ")
+        + (f"An attacker who sees only {fewest_n}-shot estimates of the circuit output, with parameter-shift "
+           f"gradients, still reduces accuracy to at most {pct(pgd_worst_hi)} at $\\varepsilon={sh_hi}$ in every run. "
+           if SH and fewest_n else "")
         + "The apparent robustness comes from a weak attack meeting a periodic encoding, not from genuine robustness. "
         "We recommend iterative, multi-restart evaluation as the minimum standard for robustness claims about "
         "quantum classifiers.")
@@ -240,7 +336,9 @@ def content(D, author, affiliation, url):
                 "classifiers resisting attacks crafted on classical networks [@west2022], measured robustness on "
                 "superconducting hardware attributed to noise-induced gradient attenuation [@hwbench2025], and "
                 "defenses that deliberately hide gradients through randomized encodings [@gong2022]. A recent "
-                "systematization finds the opposite under white-box attacks [@sok2025]."),
+                "systematization finds the opposite under white-box attacks [@sok2025]. Provable robustness bounds "
+                "that depend on the data encoding have also been derived [@dowling2024], and applied work on quantum "
+                "security models continues to evaluate robustness with FGSM and PGD [@qmaldetect2026]."),
           ("p", "Classical adversarial machine learning learned, at some cost, that apparent robustness is often an "
                 "artifact of the evaluation. Defenses that *mask* gradients, making them uninformative to the "
                 "attacker without making the model robust, repeatedly passed gradient-based evaluations and then "
@@ -262,7 +360,9 @@ def content(D, author, affiliation, url):
               "**A classical control that isolates the cause.** An MLP on sinusoidal features with the same frequency "
               "content (SinMLP) reproduces the effect in kind" + (", and an encoding-frequency sweep shows the "
               "encoding frequency controls it in both models." if M else "."),
-          ])]
+          ] + ([f"**A hardware-realistic attacker.** With expectation values estimated from as few as {fewest_n} "
+                "measurement shots and gradients from the parameter-shift rule, iterative attacks remain fully "
+                "effective; only score-based black-box attacks degrade."] if SH and fewest_n else []))]
 
     B += [("h1", "Background", "sec:bg"),
           ("h2", "Attacks and gradient masking"),
@@ -374,7 +474,14 @@ def content(D, author, affiliation, url):
                 f"around before the full step. A line search along the same direction recovers only "
                 + ("a small part" if ls["VQC"] is None else pct(ls["VQC"])) +
                 " of the gap, so the gradient sign at $x$ is itself a poor guide a distance $\\varepsilon$ away, "
-                "as the curvature bound predicts."),
+                "as the curvature bound predicts."
+                + (f" Preliminary runs with two stronger attacks ($n={','.join(map(str, st_q))}$, {len(st_cells)} seeds) "
+                   f"agree. Auto-PGD [@croce2020] leaves the VQC at {pct(st_get('VQC', 'APGD-100x5', e))} at "
+                   f"$\\varepsilon={e}$, as PGD does ({pct(st_get('VQC', 'PGD-50x5', e))}), and the score-based "
+                   f"Square attack [@andriushchenko2020], which never uses gradients, "
+                   + ("never beats PGD" if st_beats == 0 else f"beats PGD in only {st_beats} of {st_pairs} cases")
+                   + f" for any model or budget." if ST and e in ST["cells"][next(iter(ST["cells"]))]["VQC"]["attacks"]["PGD-50x5"]
+                   else "")),
           ("p", f"The SinMLP, which shares the VQC's per-feature input frequencies but nothing quantum, shows the same "
                 f"symptoms in kind but smaller (pooled gap {gap['SinMLP']:+.2f}, {pct(nonmono['SinMLP'])} non-monotone). "
                 "Its gap is " + ", ".join(f"{pct(r)} of the VQC's at $n={n}$" for n, r in ratio_by_n.items()) + ". "
@@ -423,6 +530,44 @@ def content(D, author, affiliation, url):
                     + "Apparent FGSM robustness can therefore be dialled up or down through a classical "
                     "hyperparameter of the encoding, with no change to the quantum part of the model.")]
 
+    if SH and fewest_n:
+        rows4 = [[("exact" if s == "exact" else f"{int(s.split('=')[1]):,}")]
+                 + [fmt_pct(D.shot_vals(s, a, ee)) for ee in (sh_lo, sh_hi) for a in ("FGSM", "PGD-50x5", "Square-1k")]
+                 for s in sh_set]
+        B += [("h2", "Attackers limited to measurement shots"),
+              ("p", "On quantum hardware an attacker never sees the exact circuit output, only averages over a finite "
+                    "number of measurement shots, and must estimate input gradients from such averages. Shot noise "
+                    "cannot occur in a classical model, so it is a natural candidate for genuinely quantum gradient "
+                    "masking. We therefore repeat the evaluation with an attacker who sees each expectation value "
+                    f"only as an $N$-shot estimate, $N\\in\\{{{', '.join(f'{int(s.split(chr(61))[1]):,}'.replace(',', '{,}') for s in sh_set if s != 'exact')}\\}}$, "
+                    "and computes input gradients with the parameter-shift rule [@mitarai2018,schuld2019grad] on "
+                    "those noisy estimates. The models are the same trained VQCs, and success is scored on the exact "
+                    f"model ({sh_runs} runs over $n\\in\\{{{','.join(map(str, sh_qubits))}\\}}$)."),
+              ("figure", "fig:shots", str(fig_shots(D)),
+               "VQC accuracy under FGSM, PGD-50x5 and the score-based Square attack when the attacker only sees "
+               f"$N$-shot estimates (mean ± s.d. over {sh_runs} runs). Lower is a stronger attack.", 0.95),
+              ("table", "tab:shots", f"VQC accuracy in % (mean ± s.d. over {sh_runs} runs) against an attacker with "
+                                     f"$N$ shots per expectation value, at $\\varepsilon={sh_lo}$ and $\\varepsilon={sh_hi}$.",
+               ["Shots", f"FGSM {sh_lo}", f"PGD {sh_lo}", f"Square {sh_lo}", f"FGSM {sh_hi}", f"PGD {sh_hi}",
+                f"Square {sh_hi}"], rows4, "lrrrrrr"),
+              ("p", f"Shot noise does not protect the VQC against the iterative attack. Even with only {fewest_n} "
+                    f"shots per expectation value, PGD-50x5 reduces accuracy to at most {pct(pgd_worst_hi)} at "
+                    f"$\\varepsilon={sh_hi}$ in every run (Figure [#fig:shots], Table [#tab:shots]); at "
+                    f"$\\varepsilon={sh_lo}$ it is "
+                    + ("only slightly " if pg_lo[fewest] - pg_lo["exact"] < 0.1 else "")
+                    + f"weaker than with exact gradients ({pct(pg_lo[fewest])} vs {pct(pg_lo['exact'])} accuracy). "
+                    f"FGSM is unchanged "
+                    f"({pct(fg['exact'])} exact, {pct(fg[fewest])} at {fewest_n} shots): its failure comes from curvature, "
+                    "not from noisy gradients. The score-based Square attack is the only one that degrades, from "
+                    f"{pct(sq['exact'])} to {pct(sq[fewest])} at $\\varepsilon={sh_hi}$"
+                    + (f" (at $n={max(sq_by_n)}$: {pct(sq_by_n[max(sq_by_n)][0])} to {pct(sq_by_n[max(sq_by_n)][1])})"
+                       if len(sq_by_n) > 1 else "")
+                    + ", because comparing noisy scores of nearby inputs needs many shots. "
+                    + ("It never beats white-box PGD. " if sq_beats == 0 else
+                       f"It beats white-box PGD in only {sq_beats} of {sq_pairs} run–budget–setting cases. ")
+                    + "A hardware-realistic attacker is therefore no weaker than the exact white-box attacker, and "
+                    "shot noise adds no masking that iterative attacks fail to overcome.")]
+
     B += [("h1", "Discussion", "sec:discussion"),
           ("p", "**What the results do and do not show.** They do not show that quantum classifiers are inherently "
                 "less robust. Clean accuracy is matched, and the strongest attacks defeat all three models at large "
@@ -436,7 +581,14 @@ def content(D, author, affiliation, url):
                 "It is high curvature: the gradient is correct but only locally useful. This is the benign form of "
                 "masking: standard iterative attacks remove it, and gradient-free attacks confirm that nothing else "
                 "is hidden. Mechanisms that do hide gradients, such as hardware noise [@hwbench2025] or randomized "
-                "encodings [@gong2022], need the full adaptive-attack treatment [@tramer2020]."),
+                "encodings [@gong2022], need the full adaptive-attack treatment [@tramer2020]."
+                + (" The most basic hardware effect, shot noise on the attacker's side, does not provide such "
+                   "protection here." if SH and fewest_n else "")),
+          ("p", "**Relation to robustness guarantees.** Provable bounds for quantum classifiers [@dowling2024] limit "
+                "what *any* attack can achieve. Our results concern the other side of the gap: how far a weak attack "
+                "can fall short of the attacks that matter. The two are complementary. A certified bound is only as "
+                "informative as the empirical attacks it is compared with, and FGSM-based comparisons overstate how "
+                "close a model is to its bound."),
           ("p", "**Recommendations.** Robustness evaluations of quantum classifiers should report (i) iterative "
                 "attacks with random restarts as the primary metric, (ii) the FGSM-PGD gap and an unbounded-attack "
                 "sanity check, (iii) at least one gradient-free attack, and (iv) a classical baseline matched on "
@@ -444,11 +596,16 @@ def content(D, author, affiliation, url):
 
     B += [("h1", "Limitations", "sec:limits"),
           ("bullets", [
-              "Simulations are exact: no shot noise or hardware noise, which may add genuinely stochastic masking.",
+              ("Models are trained and scored with exact simulation. Shot noise is modelled for the attacker only; "
+               "hardware noise such as decoherence is not modelled, and noisy hardware may add genuinely stochastic "
+               "masking." if SH and fewest_n else
+               "Simulations are exact: no shot noise or hardware noise, which may add genuinely stochastic masking."),
               f"Scale is small: {min(D.qubits)}–{max(D.qubits)} qubits, one dataset (digits 3 vs 8, PCA-reduced) and "
               "one circuit family. Amplitude-encoded and larger models are not covered.",
-              "SPSA's budget bounds the strength of the gradient-free check; a stronger score-based attack "
-              "(e.g. Square Attack, AutoAttack [@croce2020]) would tighten it.",
+              (f"The stronger Auto-PGD and Square attacks so far cover $n={','.join(map(str, st_q))}$ with "
+               f"{len(st_cells)} seeds; extending them to every qubit count is in progress." if ST else
+               "SPSA's budget bounds the strength of the gradient-free check; a stronger score-based attack "
+               "(e.g. Square Attack, AutoAttack [@croce2020]) would tighten it."),
               "The Bernstein bound is worst-case and loose in $n$; we use it for its scaling in $s\\varepsilon$, "
               "which the sweep tests, not for its constant.",
           ])]
@@ -462,7 +619,10 @@ def content(D, author, affiliation, url):
           ("p", "All code, raw results and this manuscript's build script are available"
                 + (f" at {url}" if url else "") + ". The experiments run on a laptop CPU: "
                 "masking_study.py produces Tables [#tab:main]–[#tab:checklist] and mechanism.py produces the "
-                "mechanism figures. Every number in this paper is generated from the saved results files."),
+                "mechanism figures"
+                + (", while followups.py produces the shot-limited attacker results (--exp shots) and the Auto-PGD "
+                   "and Square results (--exp attacks)" if SH or ST else "")
+                + ". Every number in this paper is generated from the saved results files."),
           ("h1*", "Use of AI tools"),
           ("p", "The experiment code, analysis and an initial draft of this manuscript were created with Claude Code "
                 "(Anthropic). The author directed the research, reviewed the code, results and text, and takes full "

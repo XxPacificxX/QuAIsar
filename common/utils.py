@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import time
 from contextlib import contextmanager
@@ -10,7 +11,9 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / "results"
+# QUAISAR_RESULTS_DIR lets the multi-seed runner redirect output without
+# overwriting the published results/<project>/ files.
+RESULTS = Path(os.environ["QUAISAR_RESULTS_DIR"]) if os.environ.get("QUAISAR_RESULTS_DIR") else ROOT / "results"
 
 
 def set_seed(seed: int = 0) -> None:
@@ -24,11 +27,28 @@ def set_seed(seed: int = 0) -> None:
         pass
 
 
+def write_text_safe(path: Path, text: str, tries: int = 30) -> None:
+    """Write via a temp file and atomic rename, retrying while Windows has the
+    target locked (antivirus, cloud sync and indexers briefly open new files).
+    A crash mid-write can no longer leave a half-written results file either."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    for i in range(tries):
+        try:
+            tmp.write_text(text, encoding="utf-8")
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(min(2.0, 0.1 * 2**i))
+
+
 def save_results(project: str, data: dict) -> Path:
     out = RESULTS / project
     out.mkdir(parents=True, exist_ok=True)
     path = out / "results.json"
-    path.write_text(json.dumps(data, indent=2, default=float))
+    write_text_safe(path, json.dumps(data, indent=2, default=float))
     return path
 
 

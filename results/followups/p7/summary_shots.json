@@ -1,0 +1,490 @@
+{
+ "rows": [
+  {
+   "qubits": 4,
+   "setting": "exact",
+   "eps": 0.1,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.690 \u00b1 0.016",
+   "PGD-50x5": "0.610 \u00b1 0.057",
+   "Square-1k": "0.634 \u00b1 0.041",
+   "worst": "0.607 \u00b1 0.057"
+  },
+  {
+   "qubits": 4,
+   "setting": "exact",
+   "eps": 0.3,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.421 \u00b1 0.038",
+   "PGD-50x5": "0.001 \u00b1 0.003",
+   "Square-1k": "0.050 \u00b1 0.018",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 4,
+   "setting": "N=10000",
+   "eps": 0.1,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.690 \u00b1 0.016",
+   "PGD-50x5": "0.607 \u00b1 0.054",
+   "Square-1k": "0.639 \u00b1 0.047",
+   "worst": "0.606 \u00b1 0.055"
+  },
+  {
+   "qubits": 4,
+   "setting": "N=10000",
+   "eps": 0.3,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.420 \u00b1 0.041",
+   "PGD-50x5": "0.001 \u00b1 0.003",
+   "Square-1k": "0.062 \u00b1 0.031",
+   "worst": "0.001 \u00b1 0.003"
+  },
+  {
+   "qubits": 4,
+   "setting": "N=1000",
+   "eps": 0.1,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.688 \u00b1 0.023",
+   "PGD-50x5": "0.608 \u00b1 0.055",
+   "Square-1k": "0.662 \u00b1 0.053",
+   "worst": "0.607 \u00b1 0.054"
+  },
+  {
+   "qubits": 4,
+   "setting": "N=1000",
+   "eps": 0.3,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.427 \u00b1 0.039",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.112 \u00b1 0.036",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 4,
+   "setting": "N=100",
+   "eps": 0.1,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.710 \u00b1 0.031",
+   "PGD-50x5": "0.618 \u00b1 0.051",
+   "Square-1k": "0.745 \u00b1 0.046",
+   "worst": "0.611 \u00b1 0.052"
+  },
+  {
+   "qubits": 4,
+   "setting": "N=100",
+   "eps": 0.3,
+   "clean": "0.966 \u00b1 0.014",
+   "FGSM": "0.425 \u00b1 0.061",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.218 \u00b1 0.033",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 6,
+   "setting": "exact",
+   "eps": 0.1,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.625 \u00b1 0.049",
+   "PGD-50x5": "0.466 \u00b1 0.050",
+   "Square-1k": "0.516 \u00b1 0.046",
+   "worst": "0.464 \u00b1 0.051"
+  },
+  {
+   "qubits": 6,
+   "setting": "exact",
+   "eps": 0.3,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.446 \u00b1 0.087",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.017 \u00b1 0.006",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 6,
+   "setting": "N=10000",
+   "eps": 0.1,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.621 \u00b1 0.043",
+   "PGD-50x5": "0.476 \u00b1 0.050",
+   "Square-1k": "0.551 \u00b1 0.054",
+   "worst": "0.469 \u00b1 0.054"
+  },
+  {
+   "qubits": 6,
+   "setting": "N=10000",
+   "eps": 0.3,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.443 \u00b1 0.084",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.067 \u00b1 0.012",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 6,
+   "setting": "N=1000",
+   "eps": 0.1,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.625 \u00b1 0.048",
+   "PGD-50x5": "0.481 \u00b1 0.053",
+   "Square-1k": "0.635 \u00b1 0.050",
+   "worst": "0.478 \u00b1 0.050"
+  },
+  {
+   "qubits": 6,
+   "setting": "N=1000",
+   "eps": 0.3,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.457 \u00b1 0.068",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.175 \u00b1 0.033",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 6,
+   "setting": "N=100",
+   "eps": 0.1,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.641 \u00b1 0.057",
+   "PGD-50x5": "0.510 \u00b1 0.055",
+   "Square-1k": "0.769 \u00b1 0.059",
+   "worst": "0.499 \u00b1 0.054"
+  },
+  {
+   "qubits": 6,
+   "setting": "N=100",
+   "eps": 0.3,
+   "clean": "0.976 \u00b1 0.009",
+   "FGSM": "0.477 \u00b1 0.047",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.269 \u00b1 0.031",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 8,
+   "setting": "exact",
+   "eps": 0.1,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.509 \u00b1 0.075",
+   "PGD-50x5": "0.257 \u00b1 0.060",
+   "Square-1k": "0.324 \u00b1 0.065",
+   "worst": "0.253 \u00b1 0.061"
+  },
+  {
+   "qubits": 8,
+   "setting": "exact",
+   "eps": 0.3,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.467 \u00b1 0.024",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.034 \u00b1 0.040",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 8,
+   "setting": "N=10000",
+   "eps": 0.1,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.502 \u00b1 0.077",
+   "PGD-50x5": "0.267 \u00b1 0.057",
+   "Square-1k": "0.420 \u00b1 0.042",
+   "worst": "0.262 \u00b1 0.054"
+  },
+  {
+   "qubits": 8,
+   "setting": "N=10000",
+   "eps": 0.3,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.476 \u00b1 0.018",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.085 \u00b1 0.027",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 8,
+   "setting": "N=1000",
+   "eps": 0.1,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.519 \u00b1 0.075",
+   "PGD-50x5": "0.284 \u00b1 0.059",
+   "Square-1k": "0.559 \u00b1 0.053",
+   "worst": "0.280 \u00b1 0.057"
+  },
+  {
+   "qubits": 8,
+   "setting": "N=1000",
+   "eps": 0.3,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.477 \u00b1 0.049",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.241 \u00b1 0.052",
+   "worst": "0.000 \u00b1 0.000"
+  },
+  {
+   "qubits": 8,
+   "setting": "N=100",
+   "eps": 0.1,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.566 \u00b1 0.057",
+   "PGD-50x5": "0.338 \u00b1 0.073",
+   "Square-1k": "0.759 \u00b1 0.028",
+   "worst": "0.326 \u00b1 0.071"
+  },
+  {
+   "qubits": 8,
+   "setting": "N=100",
+   "eps": 0.3,
+   "clean": "0.950 \u00b1 0.018",
+   "FGSM": "0.466 \u00b1 0.055",
+   "PGD-50x5": "0.000 \u00b1 0.000",
+   "Square-1k": "0.378 \u00b1 0.036",
+   "worst": "0.000 \u00b1 0.000"
+  }
+ ],
+ "checks": [
+  {
+   "qubits": 4,
+   "setting": "exact",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.080",
+   "Square - PGD": "+0.024",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.003",
+   "seeds": 5
+  },
+  {
+   "qubits": 4,
+   "setting": "exact",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.420",
+   "Square - PGD": "+0.049",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.001",
+   "seeds": 5
+  },
+  {
+   "qubits": 4,
+   "setting": "N=10000",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.083",
+   "Square - PGD": "+0.032",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.001",
+   "seeds": 5
+  },
+  {
+   "qubits": 4,
+   "setting": "N=10000",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.418",
+   "Square - PGD": "+0.060",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 4,
+   "setting": "N=1000",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.080",
+   "Square - PGD": "+0.053",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.001",
+   "seeds": 5
+  },
+  {
+   "qubits": 4,
+   "setting": "N=1000",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.427",
+   "Square - PGD": "+0.112",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 4,
+   "setting": "N=100",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.092",
+   "Square - PGD": "+0.127",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.007",
+   "seeds": 5
+  },
+  {
+   "qubits": 4,
+   "setting": "N=100",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.425",
+   "Square - PGD": "+0.218",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "exact",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.159",
+   "Square - PGD": "+0.050",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.001",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "exact",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.446",
+   "Square - PGD": "+0.017",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "N=10000",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.145",
+   "Square - PGD": "+0.076",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.007",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "N=10000",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.443",
+   "Square - PGD": "+0.067",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "N=1000",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.144",
+   "Square - PGD": "+0.154",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.003",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "N=1000",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.457",
+   "Square - PGD": "+0.175",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "N=100",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.130",
+   "Square - PGD": "+0.259",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.011",
+   "seeds": 5
+  },
+  {
+   "qubits": 6,
+   "setting": "N=100",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.477",
+   "Square - PGD": "+0.269",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "exact",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.252",
+   "Square - PGD": "+0.067",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.004",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "exact",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.467",
+   "Square - PGD": "+0.034",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "N=10000",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.235",
+   "Square - PGD": "+0.152",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.006",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "N=10000",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.476",
+   "Square - PGD": "+0.085",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "N=1000",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.235",
+   "Square - PGD": "+0.276",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.004",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "N=1000",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.477",
+   "Square - PGD": "+0.241",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "N=100",
+   "eps": 0.1,
+   "FGSM - best white-box": "+0.228",
+   "Square - PGD": "+0.421",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "-0.013",
+   "seeds": 5
+  },
+  {
+   "qubits": 8,
+   "setting": "N=100",
+   "eps": 0.3,
+   "FGSM - best white-box": "+0.466",
+   "Square - PGD": "+0.378",
+   "Square beats PGD": "0% of seeds",
+   "worst-case - PGD": "+0.000",
+   "seeds": 5
+  }
+ ],
+ "eps": [
+  0.1,
+  0.3
+ ]
+}

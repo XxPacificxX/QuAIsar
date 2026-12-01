@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common.statistics import binomial_summary  # noqa: E402
 from common.utils import save_results, set_seed, table, timer  # noqa: E402
 
 from sklearn.datasets import make_classification
@@ -32,8 +33,8 @@ from sklearn.svm import SVC
 DATA = Path(__file__).parent / "data" / "UNSW_NB15_training-set.csv"
 
 
-def load_data(seed: int):
-    if DATA.exists():
+def load_data(seed: int, *, synthetic: bool = False):
+    if not synthetic and DATA.exists():
         import pandas as pd
 
         df = pd.read_csv(DATA)
@@ -123,11 +124,19 @@ def train_vqc(Xtr, ytr, Xte, n_qubits, layers=3, epochs=40, lr=0.1, seed=0):
 
 # ---------------------------------------------------------------- main
 def metrics(name, y, p, t):
+    y, p = np.asarray(y), np.asarray(p)
+    correct = int(np.count_nonzero(y == p))
+    positives = y == 1
+    detected = int(np.count_nonzero(positives & (p == 1)))
     return {
         "model": name,
+        "accuracy_binomial": binomial_summary(correct, len(y)),
+        "attack_recall_binomial": (
+            binomial_summary(detected, int(positives.sum())) if positives.any() else None
+        ),
         "accuracy": round(accuracy_score(y, p), 3),
-        "f1": round(f1_score(y, p), 3),
-        "attack_recall": round(recall_score(y, p), 3),
+        "f1": round(f1_score(y, p, zero_division=0), 3),
+        "attack_recall": round(recall_score(y, p, zero_division=0), 3),
         "seconds": t,
     }
 
@@ -139,24 +148,25 @@ def main():
     ap.add_argument("--test", type=int, default=300)
     ap.add_argument("--epochs", type=int, default=40)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--synthetic", action="store_true", help="use generated data even if a CSV is available")
     a = ap.parse_args()
     set_seed(a.seed)
 
-    X, y, source = load_data(a.seed)
+    X, y, source = load_data(a.seed, synthetic=a.synthetic)
     print(f"Data: {source}  ({X.shape[0]} rows, {X.shape[1]} features)")
     Xtr, Xte, ytr, yte = preprocess(X, y, a.qubits, a.train, a.test, a.seed)
     print(f"Compressed to {a.qubits} features (one per qubit); train={len(ytr)} test={len(yte)}\n")
 
     rows, t = [], {}
     classical = {
-        "LogisticRegression": LogisticRegression(max_iter=1000),
+        "LogisticRegression": LogisticRegression(max_iter=1000, random_state=a.seed),
         "RandomForest": RandomForestClassifier(200, random_state=a.seed),
         "SVM (RBF)": SVC(kernel="rbf", gamma="scale"),
     }
     try:
         from xgboost import XGBClassifier
 
-        classical["XGBoost"] = XGBClassifier(n_estimators=200, max_depth=4, verbosity=0)
+        classical["XGBoost"] = XGBClassifier(n_estimators=200, max_depth=4, verbosity=0, random_state=a.seed)
     except ImportError:
         pass
     for name, m in classical.items():

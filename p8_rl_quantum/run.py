@@ -22,6 +22,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from common.statistics import binomial_summary  # noqa: E402
 from common.utils import results_dir, save_results, set_seed, table  # noqa: E402
 
 import torch
@@ -31,6 +32,8 @@ from torch import nn
 # ---------------------------------------------------------------- code
 def rotated_surface_code(d):
     """Return (Hz, Hx, logical_Z) as 0/1 arrays over d*d data qubits."""
+    if d < 3 or d % 2 == 0:
+        raise ValueError("distance must be an odd integer at least 3")
     q = lambda r, c: r * d + c
     Z, X = [], []
     for r in range(d - 1):
@@ -65,6 +68,8 @@ def rotated_surface_code(d):
 
 class SurfaceCodeEnv:
     def __init__(self, d, p, max_steps=None, step_penalty=0.02, seed=0):
+        if not 0 < p < 1:
+            raise ValueError("training noise probability must be strictly between 0 and 1")
         self.Hz, _, self.LZ = rotated_surface_code(d)
         self.n = d * d
         self.p = p
@@ -82,10 +87,12 @@ class SurfaceCodeEnv:
         return np.concatenate([self.syndrome(), self.flips]).astype(np.float32)
 
     def reset(self):
-        while True:  # skip trivial episodes (empty syndrome) during training
+        for _ in range(10_000):  # condition training on a nonempty syndrome
             self.err = (self.rng.random(self.n) < self.p).astype(np.uint8)
             if self.syndrome().any():
                 break
+        else:
+            raise RuntimeError("no nonempty training syndrome in 10000 draws")
         self.flips = np.zeros(self.n, dtype=np.uint8)
         self.t = 0
         return self.obs()
@@ -111,6 +118,8 @@ def masked(qvals, obs, n_syn):
 
 def train_dqn(d, p, steps, seed):
     env = SurfaceCodeEnv(d, p, seed=seed)
+    exploration = random.Random(seed)
+    torch.manual_seed(seed)
     n_syn, n_act = env.Hz.shape[0], env.n
     n_obs = n_syn + n_act
     net = lambda: nn.Sequential(nn.Linear(n_obs, 256), nn.ReLU(), nn.Linear(256, 256), nn.ReLU(), nn.Linear(256, n_act))
@@ -123,8 +132,8 @@ def train_dqn(d, p, steps, seed):
     ep_rewards, ep_r = deque(maxlen=1000), 0.0
     for t in range(steps):
         eps = max(0.05, 1 - t / (0.4 * steps))
-        if random.random() < eps:
-            a = int(random.choice(np.flatnonzero(env.flips == 0)))
+        if exploration.random() < eps:
+            a = int(exploration.choice(np.flatnonzero(env.flips == 0)))
         else:
             with torch.no_grad():
                 st = torch.tensor(s)
@@ -137,12 +146,12 @@ def train_dqn(d, p, steps, seed):
             ep_rewards.append(ep_r); ep_r = 0.0
             s = env.reset()
         if len(buf) >= 1000:
-            S, A, R, S2, D = map(np.array, zip(*random.sample(buf, batch)))
+            S, A, R, S2, D = map(np.array, zip(*exploration.sample(buf, batch)))
             S, S2 = torch.tensor(S), torch.tensor(S2)
             with torch.no_grad():  # double DQN target with action masking
                 a2 = masked(q(S2), S2, n_syn).argmax(1, keepdim=True)
                 y = torch.tensor(R, dtype=torch.float32) + gamma * (1 - torch.tensor(D, dtype=torch.float32)) * tgt(S2).gather(1, a2).squeeze(1)
-            pred = q(S).gather(1, torch.tensor(A).unsqueeze(1)).squeeze(1)
+            pred = q(S).gather(1, torch.tensor(A, dtype=torch.long).unsqueeze(1)).squeeze(1)
             loss = nn.functional.smooth_l1_loss(pred, y)
             opt.zero_grad(); loss.backward(); opt.step()
         if t % 1000 == 0:
@@ -168,16 +177,22 @@ def rl_decode(q, Hz, syndrome, n, max_steps):
     return corr
 
 
-def logical_error_rate(decode, Hz, LZ, p, shots, rng):
-    n = Hz.shape[1]
-    fails = 0
-    for _ in range(shots):
-        err = (rng.random(n) < p).astype(np.uint8)
+def decoder_failures(decoders, Hz, LZ, p, shots, rng):
+    """Evaluate each decoder on the same independent errors at this noise level."""
+    if shots < 1 or not 0 <= p <= 1:
+        raise ValueError("evaluation requires positive shots and a probability in [0, 1]")
+    failures = {name: np.empty(shots, dtype=bool) for name in decoders}
+    for shot in range(shots):
+        err = (rng.random(Hz.shape[1]) < p).astype(np.uint8)
         syn = (Hz @ err) % 2
-        res = err ^ decode(syn)
-        if ((Hz @ res) % 2).any() or (LZ @ res) % 2:
-            fails += 1
-    return fails / shots
+        for name, decode in decoders.items():
+            residual = err ^ decode(syn.copy())
+            failures[name][shot] = ((Hz @ residual) % 2).any() or (LZ @ residual) % 2
+    return failures
+
+
+def logical_error_rate(decode, Hz, LZ, p, shots, rng):
+    return float(decoder_failures({"decoder": decode}, Hz, LZ, p, shots, rng)["decoder"].mean())
 
 
 def main():
@@ -189,8 +204,17 @@ def main():
     ap.add_argument("--shots", type=int, default=5000)
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
+    if a.d < 3 or a.d % 2 == 0:
+        ap.error("--d must be an odd integer at least 3")
+    if not 0 < a.train_p < 1 or a.train_steps < 1:
+        ap.error("training requires 0 < --train-p < 1 and positive --train-steps")
+    if a.shots < 1 or any(not 0 <= p <= 1 for p in a.p) or len(set(a.p)) != len(a.p):
+        ap.error("evaluation requires positive --shots and distinct --p values in [0, 1]")
+    if not 0 <= a.seed < 2**32:
+        ap.error("--seed must be in [0, 2**32)")
     set_seed(a.seed)
-    rng = np.random.default_rng(a.seed + 1)
+    evaluation_seed = np.random.SeedSequence([a.seed, 1])
+    noise_seeds = evaluation_seed.spawn(len(a.p))
 
     Hz, _, LZ = rotated_surface_code(a.d)
     n = a.d * a.d
@@ -205,13 +229,29 @@ def main():
         "MWPM (PyMatching)": lambda s: matching.decode(s).astype(np.uint8),
         "DQN agent": lambda s: rl_decode(q, Hz, s, n, 2 * n),
     }
-    rows = []
-    for name, dec in decoders.items():
-        row = {"decoder": name}
-        for p in a.p:
-            row[f"p={p}"] = round(logical_error_rate(dec, Hz, LZ, p, a.shots, rng), 4)
-        rows.append(row)
-    print("\nLogical error rate (lower is better; 'none' approximates an unprotected qubit):")
+    rows = {name: {"decoder": name} for name in decoders}
+    evaluation = []
+    for p, seed in zip(a.p, noise_seeds):
+        failures = decoder_failures(decoders, Hz, LZ, p, a.shots, np.random.default_rng(seed))
+        summaries = {name: binomial_summary(int(outcomes.sum()), a.shots)
+                     for name, outcomes in failures.items()}
+        for name, summary in summaries.items():
+            rows[name][f"p={p}"] = round(summary["rate"], 4)
+        dqn = failures["DQN agent"]
+        mwpm_failed = failures["MWPM (PyMatching)"]
+        dqn_only = int(np.count_nonzero(dqn & ~mwpm_failed))
+        matching_only = int(np.count_nonzero(mwpm_failed & ~dqn))
+        evaluation.append({
+            "p": p,
+            "decoders": summaries,
+            "dqn_vs_mwpm": {
+                "dqn_only_failures": dqn_only,
+                "mwpm_only_failures": matching_only,
+                "failure_rate_difference": (dqn_only - matching_only) / a.shots,
+            },
+        })
+    rows = list(rows.values())
+    print("\nDecoder failure rate (uncleared syndrome or residual logical error):")
     print(table(rows, ["decoder"] + [f"p={p}" for p in a.p]))
 
     try:
@@ -223,12 +263,16 @@ def main():
         for r in rows:
             ax.plot(a.p, [r[f"p={p}"] for p in a.p], marker="o", label=r["decoder"])
         ax.plot(a.p, a.p, "k--", alpha=0.4, label="physical error rate")
-        ax.set_xlabel("physical bit-flip rate p"); ax.set_ylabel("logical error rate")
+        ax.set_xlabel("physical bit-flip rate p"); ax.set_ylabel("decoder failure rate")
         ax.set_title(f"Surface code d={a.d}: RL vs matching"); ax.legend(); ax.grid(alpha=0.3)
         fig.tight_layout(); fig.savefig(results_dir("p8_rl_quantum") / "logical_error.png", dpi=120)
     except ImportError:
         pass
-    print(f"\nSaved {save_results('p8_rl_quantum', {'args': vars(a), 'results': rows})}")
+    path = save_results("p8_rl_quantum", {
+        "args": vars(a), "results": rows,
+        "evaluation_seed": evaluation_seed.entropy, "evaluation": evaluation,
+    })
+    print(f"\nSaved {path}")
 
 
 if __name__ == "__main__":

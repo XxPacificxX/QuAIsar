@@ -5,6 +5,7 @@ import json
 import os
 import random
 import time
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -32,16 +33,26 @@ def write_text_safe(path: Path, text: str, tries: int = 30) -> None:
     target locked (antivirus, cloud sync and indexers briefly open new files).
     A crash mid-write can no longer leave a half-written results file either."""
     path = Path(path)
-    tmp = path.with_name(path.name + ".tmp")
-    for i in range(tries):
+    if tries < 1:
+        raise ValueError("tries must be positive")
+    for attempt in range(tries):
+        tmp = None
         try:
-            tmp.write_text(text, encoding="utf-8")
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=path.parent,
+                prefix=f".{path.name}.", suffix=".tmp", delete=False,
+            ) as stream:
+                tmp = Path(stream.name)
+                stream.write(text)
             os.replace(tmp, path)
             return
         except PermissionError:
-            if i == tries - 1:
+            if attempt == tries - 1:
                 raise
-            time.sleep(min(2.0, 0.1 * 2**i))
+        finally:
+            if tmp is not None:
+                tmp.unlink(missing_ok=True)
+        time.sleep(min(2.0, 0.1 * 2**attempt))
 
 
 def save_results(project: str, data: dict) -> Path:
@@ -66,7 +77,7 @@ def timer(store: dict, key: str):
 
 
 def table(rows: list[dict], cols: list[str]) -> str:
-    widths = {c: max(len(c), *(len(f"{r.get(c, '')}") for r in rows)) for c in cols}
+    widths = {c: max([len(c), *(len(f"{r.get(c, '')}") for r in rows)]) for c in cols}
     line = "  ".join(c.ljust(widths[c]) for c in cols)
     sep = "  ".join("-" * widths[c] for c in cols)
     body = "\n".join("  ".join(f"{r.get(c, '')}".ljust(widths[c]) for c in cols) for r in rows)

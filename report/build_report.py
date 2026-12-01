@@ -327,6 +327,7 @@ def build(author):
     dqn = next(r for r in r8 if r["decoder"].startswith("DQN"))
     none8 = next(r for r in r8 if r["decoder"] == "none")
     p_train = p8["args"]["train_p"]
+    p_compare = p_train if p_train in ps8 else ps8[0]
 
     # ---- summary
     doc.add_heading("Summary", level=1)
@@ -357,9 +358,9 @@ def build(author):
           f"{pct(vqc_p[f'eps={e_hi}'])}, while weak FGSM attacks stall at {pct(vqc_f[f'eps={e_hi}'])}, "
           "a pattern consistent with gradient masking.")],
         [("Reinforcement-learning error decoder: ", {"bold": True}),
-         f"a DQN matched minimum-weight matching on the distance-{p8['args']['d']} surface code "
-         f"({pct(dqn[f'p={p_train}'])} vs {pct(mwpm[f'p={p_train}'])} logical error at p = {p_train}), "
-         "once it could see its own corrections."],
+         f"the DQN and minimum-weight matching recorded failure rates of "
+         f"{pct(dqn[f'p={p_compare}'])} and {pct(mwpm[f'p={p_compare}'])}, respectively, "
+         f"on the distance-{p8['args']['d']} surface code at p = {p_compare}."],
     ])
     rich(doc, [("Status: ", {"bold": True}),
                ("exploratory. The adversarial-robustness study uses multiple seeds; the other four projects come "
@@ -637,26 +638,22 @@ def p8_section(doc, p8, ps8, mwpm, dqn, none8, p_train):
                "the stabiliser syndrome and flips one data qubit per step until the syndrome clears; it earns +1 for "
                f"a correct logical outcome and −1 otherwise. It trains for {a8['train_steps']:,} steps at p = {p_train} "
                f"and is compared with minimum-weight perfect matching (PyMatching) over {a8['shots']:,} shots per point."])
-    caption(doc, "Table 5. Logical error rate by physical bit-flip rate p (lower is better).")
+    caption(doc, "Table 5. Decoder failure rate by physical bit-flip rate p (lower is better).")
     table(doc, ["Decoder"] + [f"p={p}" for p in ps8],
           [[r["decoder"]] + [f"{r[f'p={p}']:.4f}" for p in ps8] for r in r8],
           [1.8] + [0.9] * len(ps8),
-          note="'none' counts any residual error as a failure, approximating an unprotected qubit.")
+          note="Failure includes an uncleared syndrome or a residual logical error. 'none' applies no correction.")
     figure(doc, RESULTS / "p8_rl_quantum" / "logical_error.png", 4.6,
-           "Figure 3. Logical error rate of each decoder against the physical error rate.")
-    worst_gap = max(abs(dqn[f"p={p}"] - mwpm[f"p={p}"]) / max(mwpm[f"p={p}"], 1e-9) for p in ps8)
+           "Figure 3. Decoder failure rate against the physical bit-flip rate.")
+    p_compare = p_train if p_train in ps8 else ps8[0]
+    max_gap = max(abs(dqn[f"p={p}"] - mwpm[f"p={p}"]) for p in ps8)
     rich(doc, [("Finding. ", {"bold": True}),
-               ("The DQN matches matching across the whole range " if worst_gap < 0.15 else
-                f"The DQN comes within {worst_gap:.0%} of matching across the range ") +
-               f"(for example {dqn[f'p={p_train}']:.4f} vs "
-               f"{mwpm[f'p={p_train}']:.4f} at p = {p_train}, against {none8[f'p={p_train}']:.4f} with no correction). "
-               "One design choice was decisive: a first version that saw only the syndrome performed about three times "
-               "worse than matching at p = 0.08 (0.264 in an earlier run), because two different correction paths can "
-               "reach the same syndrome with different logical outcomes. Adding the agent's own flips to its observation, "
-               "and masking repeat flips, closed the gap."])
+               f"At p = {p_compare}, the DQN, matching, and no correction recorded failure rates of "
+               f"{dqn[f'p={p_compare}']:.4f}, {mwpm[f'p={p_compare}']:.4f}, and {none8[f'p={p_compare}']:.4f}. "
+               f"The largest absolute DQN–matching gap was {100 * max_gap:.2f} percentage points."])
     rich(doc, [("Caveat. ", {"bold": True}),
-               f"At distance {a8['d']} there are only 16 syndromes, so a lookup table is already optimal. The result "
-               "becomes meaningful at distance 5+, with depolarising noise and measurement errors."])
+               f"At distance {a8['d']} the code has {(a8['d']**2 - 1) // 2} Z-checks. "
+               "This evaluation models independent bit flips with perfect syndrome measurements and one training run."])
 
 
 def appendix(doc, url):

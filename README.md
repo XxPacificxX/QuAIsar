@@ -117,7 +117,11 @@ python -m pip install pytest
 python -m pytest
 ```
 
-The tests (`tests/`, a few seconds) check the maths the results depend on: the surface code's stabilisers and logical operators, LWE sampling and verification, the side-channel hypothesis scoring, the periodicity of the quantum and SinMLP models, that attacks stay inside their threat ball, and the paper renderer. GitHub Actions runs them on every push (badge at the top).
+The test suite covers mathematical invariants, result writing, and report tooling. The GitHub Actions workflow checks the defensive and mathematical subset on Linux and Windows. See the [research validation report](report/research-validation.md) for the commands, measured results, and scope.
+
+For a local run that preserves the tracked results, set `QUAISAR_RESULTS_DIR` to a new directory outside the repository before starting Python. Add `--synthetic` to project 4 to force generated data even if a local dataset is present.
+
+Project 4 records held-out counts and Wilson intervals for accuracy and intrusion recall. Project 8 evaluates all decoders on identical simulated errors at each noise level, records Wilson intervals for individual failure rates, and reports the number of trials on which exactly one of DQN and matching failed. These intervals describe sampling variability conditional on the trained model. Use multiple independent seeds to study training variability.
 
 ## Citing
 

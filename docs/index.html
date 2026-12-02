@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuAIsar · Quantum × Cyber × AI research</title>
+<meta name="description" content="Five reproducible experiments where quantum computing, cybersecurity and AI meet. Headline: quantum classifiers only look robust: a weak attack leaves 44% accuracy, a strong one 0%.">
+<meta name="author" content="Michael Koppelmann">
+<link rel="icon" href="img/logo-mark.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QuAIsar: quantum classifiers only look robust">
+<meta property="og:description" content="Five reproducible experiments where quantum computing, cybersecurity and AI meet. Headline: quantum classifiers only look robust: a weak attack leaves 44% accuracy, a strong one 0%.">
+<meta property="og:image" content="https://xxpacificxx.github.io/QuAIsar/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="QuAIsar: quantum classifiers only look robust. Weak attack 44%, strong attack 0%.">
+<meta property="og:url" content="https://xxpacificxx.github.io/QuAIsar/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root {
+  --bg:#f8fafc; --surface:#ffffff; --ink:#0f172a; --muted:#475569; --border:#e2e8f0;
+  --accent:#0e7490; --cyan:#0891b2; --violet:#7c3aed; --pink:#db2777; --gold:#b45309; --grey:#64748b;
+  --navy:#0b1030; --hero-ink:#f1f5f9; --hero-muted:#a5b4cf;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0b1030; --surface:#141a45; --ink:#f1f5f9; --muted:#a5b4cf; --border:#26305e;
+          --accent:#22d3ee; --cyan:#22d3ee; --violet:#a78bfa; --pink:#f472b6; --gold:#fde68a; --grey:#94a3b8; }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin:0; background:var(--bg); color:var(--ink); line-height:1.6;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+a { color:var(--accent); }
+.wrap { max-width:1040px; margin:0 auto; padding:0 16px; }
+section.wrap { padding-top:56px; }
+h2 { font-size:1.7rem; line-height:1.25; margin:0 0 12px; }
+h3 { margin:6px 0 6px; font-size:1.1rem; }
+p { max-width:72ch; }
+/* hero */
+.hero { background:var(--navy); color:var(--hero-ink); position:relative; overflow:hidden; }
+.hero::before { content:""; position:absolute; inset:0 0 auto 0; height:6px;
+                 background:linear-gradient(90deg,#22d3ee,#8b5cf6,#f472b6); }
+.hero-inner { display:flex; gap:32px; align-items:center; padding:64px 16px 56px; }
+.hero img.mark { width:180px; height:auto; flex:none; }
+.hero h1 { font-size:clamp(2.2rem, 6vw, 3.4rem); margin:0; line-height:1.05; }
+.hero .tag { color:var(--hero-muted); font-size:1.1rem; margin:6px 0 18px; }
+.hero .lead { font-size:1.15rem; max-width:56ch; margin:0 0 24px; }
+.hero .lead b { color:#22d3ee; }
+.btns { display:flex; flex-wrap:wrap; gap:10px; }
+.btn { display:inline-block; padding:10px 18px; border-radius:999px; font-weight:600; text-decoration:none;
+        border:1px solid #3b4a8a; color:var(--hero-ink); }
+.btn.primary { background:#22d3ee; border-color:#22d3ee; color:#0b1030; }
+.btn:hover { filter:brightness(1.1); }
+/* stats */
+.stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:20px 0; }
+.stat { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; }
+.stat-num { font-size:2.6rem; font-weight:800; line-height:1; }
+.stat.pink .stat-num { color:var(--pink); } .stat.cyan .stat-num { color:var(--cyan); }
+.stat.gold .stat-num { color:var(--gold); }
+.stat-txt { color:var(--muted); margin-top:8px; }
+/* bars */
+.chart { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; margin:18px 0; }
+.chart-cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px; }
+.chart h3 { margin-top:0; }
+.bar-row { display:grid; grid-template-columns:minmax(120px,1.3fr) 2fr 3.2em; gap:10px; align-items:center; margin:10px 0; }
+.bar-label { font-size:.9rem; color:var(--muted); }
+.bar-track { background:var(--border); border-radius:6px; height:14px; overflow:hidden; }
+.bar-fill { display:block; height:100%; border-radius:6px; }
+.bar-fill.vqc { background:var(--violet); } .bar-fill.sinmlp { background:var(--cyan); }
+.bar-fill.mlp { background:var(--grey); }
+.bar-value { font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+/* figures */
+.fig { margin:18px 0; background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px; }
+.fig img { width:100%; height:auto; display:block; }
+.fig.narrow { max-width:760px; }
+.fig figcaption { color:#475569; font-size:.9rem; margin-top:8px; }
+/* experiments */
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin-top:18px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; }
+.exp-num { color:var(--cyan); font-weight:800; font-size:1.2rem; }
+.exp .q { color:var(--muted); margin:0 0 8px; }
+.exp .a { margin:0 0 8px; font-weight:600; }
+.exp .caveat { color:var(--muted); font-size:.88rem; margin:0; }
+/* downloads */
+.dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; margin-top:16px; }
+.dl a { display:block; text-decoration:none; color:var(--ink); background:var(--surface); border:1px solid var(--border);
+         border-radius:12px; padding:14px 16px; }
+.dl a span { display:block; color:var(--muted); font-size:.88rem; }
+.dl a:hover { border-color:var(--accent); }
+ul.limits li { margin:6px 0; }
+footer { margin-top:64px; border-top:1px solid var(--border); padding:24px 0 40px; color:var(--muted); font-size:.92rem; }
+@media (max-width:640px) {
+  .hero-inner { flex-direction:column; align-items:flex-start; padding-top:48px; }
+  .hero img.mark { width:120px; }
+  section.wrap { padding-top:40px; }
+  .bar-row { grid-template-columns:1fr 3em; }
+  .bar-label { grid-column:1 / -1; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-inner">
+    <img class="mark" src="img/logo-mark.svg" alt="QuAIsar logo: a hexagon around a Bloch sphere with a glowing core">
+    <div>
+      <h1>QuAIsar</h1>
+      <p class="tag">Quantum × Cyber × AI research lab</p>
+      <p class="lead">Five reproducible experiments where quantum computing, cybersecurity and AI meet. The headline
+      finding: <b>quantum classifiers only look robust</b> to adversarial attacks.</p>
+      <div class="btns">
+        <a class="btn primary" href="https://github.com/XxPacificxX/QuAIsar/blob/main/paper/QuAIsar-p7-paper.pdf">Read the paper</a>
+        <a class="btn" href="https://github.com/XxPacificxX/QuAIsar">View the code</a>
+        <a class="btn" href="#experiments">See all five experiments</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" id="result">
+    <h2>Quantum classifiers only look robust</h2>
+    <p>Several studies report that quantum AI models resist adversarial attacks better than classical ones. I tested
+    that claim across 15 trained models (4–8 qubits) using the standard
+    checklist from adversarial machine learning.</p>
+    <div class="stats"><div class="stat pink"><div class="stat-num">44%</div><div class="stat-txt">accuracy left by a <b>weak</b> one-step attack (ε = 0.3)</div></div>
+<div class="stat cyan"><div class="stat-num">0%</div><div class="stat-txt">accuracy left by a <b>strong</b> multi-step attack</div></div>
+<div class="stat gold"><div class="stat-num">≤1%</div><div class="stat-txt">even when the attacker gets only <b>100 noisy measurements</b> per output, as on real hardware</div></div></div>
+    <div class="chart">
+      <div class="chart-cols">
+        <div><h3>Weak attack (one step, FGSM)</h3><div class="bar-row"><span class="bar-label">Quantum classifier (VQC)</span><span class="bar-track"><span class="bar-fill vqc" style="width:44.5%"></span></span><span class="bar-value">44%</span></div>
+<div class="bar-row"><span class="bar-label">Classical, same sine/cosine encoding</span><span class="bar-track"><span class="bar-fill sinmlp" style="width:14.2%"></span></span><span class="bar-value">14%</span></div>
+<div class="bar-row"><span class="bar-label">Classical network</span><span class="bar-track"><span class="bar-fill mlp" style="width:2.8%"></span></span><span class="bar-value">3%</span></div></div>
+        <div><h3>Strong attack (multi-step PGD)</h3><div class="bar-row"><span class="bar-label">Quantum classifier (VQC)</span><span class="bar-track"><span class="bar-fill vqc" style="width:0.4%"></span></span><span class="bar-value">0%</span></div>
+<div class="bar-row"><span class="bar-label">Classical, same sine/cosine encoding</span><span class="bar-track"><span class="bar-fill sinmlp" style="width:0.6%"></span></span><span class="bar-value">1%</span></div>
+<div class="bar-row"><span class="bar-label">Classical network</span><span class="bar-track"><span class="bar-fill mlp" style="width:0.8%"></span></span><span class="bar-value">1%</span></div></div>
+      </div>
+      <p style="color:var(--muted);margin:10px 0 0;font-size:.9rem">Accuracy left under attack at ε = 0.3, averaged over 15 runs per model. Higher looks more robust.</p>
+    </div>
+    <p>At a smaller budget (ε = 0.2) the ranking even flips: the weak attack puts the quantum model ahead of the classical network (41% vs 21%), the strong attack puts it behind (2% vs 16%).</p>
+  </section>
+
+  <section class="wrap" id="why">
+    <h2>Why it happens</h2>
+    <p>Angle encoding turns a quantum classifier into a wave-like (trigonometric) function of its input. A one-step attack
+    assumes the model is roughly straight over the whole attack distance; for a wave-like model, one full-size step
+    overshoots the weak spot. Multi-step attacks re-aim after every step and are unaffected.</p>
+    <figure class="fig narrow"><img src="img/fig_rays_site.png" alt="Model confidence along the attack direction: the quantum model's confidence flattens and turns back, the classical network's keeps falling" loading="lazy" width="1200" height="810">
+      <figcaption>Model confidence as a one-step attack pushes further (lines: median; bands: middle half of inputs). The quantum model's curve flattens and, for many inputs, turns back before the full step (dotted line).</figcaption></figure>
+    <p>Turn the encoding frequency down and the illusion nearly disappears (the weak-vs-strong gap drops to +0.02 from +0.52). A classical network given the same sine/cosine input encoding shows a smaller version of the same
+    effect (20%–49% of the quantum model's). The cause is the encoding meeting a weak attack,
+    not genuine robustness.</p>
+  </section>
+
+  <section class="wrap" id="hardware">
+    <h2>What about real hardware noise?</h2>
+    <p>Real quantum computers never give exact outputs, only noisy averages over repeated measurements. So the attacker
+    was given only 10,000, 1,000 or 100 measurements per output, with gradients
+    estimated the way hardware requires (the parameter-shift rule).</p>
+    <figure class="fig narrow"><img src="img/fig_shots_site.png" alt="Quantum classifier accuracy under the weak, strong and black-box attacks as the attacker's measurements per output drop from exact to 100" loading="lazy" width="1200" height="810"></figure>
+    <p><b>The strong attack still wins:</b> at most 1% accuracy in all 15 runs, even
+    with 100 measurements. The weak attack's illusion doesn't change. Only the black-box attack, which needs
+    precise output scores, gets weaker (3% → 29%).</p>
+  </section>
+  <section class="wrap" id="experiments">
+    <h2>All five experiments</h2>
+    <p>Each asks one question, compares against a classical baseline, and runs on a laptop in minutes.</p>
+    <div class="grid"><article class="card exp"><div class="exp-num">01</div><h3>Quantum intrusion detection</h3><p class="q">Do quantum classifiers catch network attacks better?</p><p class="a">Same accuracy as classical models (within 2 points), but up to 278× slower.</p><p class="caveat">Synthetic data, 4 qubits.</p></article>
+<article class="card exp"><div class="exp-num">02</div><h3>AI side-channel attack on ML-KEM</h3><p class="q">Can AI read post-quantum secret keys from power traces?</p><p class="a">Using the public ciphertext cut the traces needed by up to 10×.</p><p class="caveat">Simulated traces, no countermeasures.</p></article>
+<article class="card exp"><div class="exp-num">03</div><h3>Neural attack on lattice crypto</h3><p class="q">Can a neural network recover an LWE secret?</p><p class="a">Recovered the secret at 2 of 2 toy sizes (n = 16, 24).</p><p class="caveat">Brute force is still faster at these sizes.</p></article>
+<article class="card exp"><div class="exp-num">04</div><h3>Adversarial robustness of quantum AI</h3><p class="q">Are quantum classifiers harder to fool?</p><p class="a">Only under weak attacks: 44% → 0% accuracy under a strong attack. Written up as a paper.</p><p class="caveat">Simulated, 4–8 qubits, one dataset.</p></article>
+<article class="card exp"><div class="exp-num">05</div><h3>RL for quantum error correction</h3><p class="q">Can an AI agent decode quantum errors?</p><p class="a">Matched the standard decoder (7.8% vs 8.2% logical errors at p = 0.08).</p><p class="caveat">Distance-3 code only so far.</p></article></div>
+  </section>
+
+  <section class="wrap" id="downloads">
+    <h2>Read more</h2>
+    <div class="dl">
+      <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/paper/QuAIsar-p7-paper.pdf"><b>Research paper (draft)</b><span>Single-Step Attacks Overstate the Adversarial Robustness of Angle-Encoded Quantum Classifiers</span></a>
+      <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/QuAIsar-findings.pdf"><b>Findings report</b><span>All five experiments, methods and caveats</span></a>
+      <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/QuAIsar-linkedin-deep-dive.pdf"><b>Deep dive (slides)</b><span>19 slides: question, method, result and caveats for each project</span></a>
+      <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/QuAIsar-linkedin-carousel.pdf"><b>Overview (slides)</b><span>9 slides, one takeaway per project</span></a>
+      <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/QuAIsar-shot-noise-update.pdf"><b>Hardware-noise update (slides)</b><span>Can measurement noise protect quantum AI?</span></a>
+      <a href="https://github.com/XxPacificxX/QuAIsar"><b>Code and data</b><span>Everything is open source (MIT) and reproducible</span></a>
+    </div>
+  </section>
+
+  <section class="wrap" id="limits">
+    <h2>Honest limits</h2>
+    <ul class="limits">
+      <li><b>Simulated.</b> Exact quantum simulation; shot noise is modelled for the attacker, hardware decoherence is not yet.</li>
+      <li><b>Small.</b> 4–8 qubits, one main dataset, toy cryptography sizes.</li>
+      <li><b>Work in progress.</b> The adversarial study uses many runs; the other four projects are single runs so far.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Michael Koppelmann · <a href="https://github.com/XxPacificxX/QuAIsar">GitHub</a> · MIT License · Created with Claude Code<br>
+    Every number on this page is generated from the project's saved results. Last updated December 2, 2026.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -5,3 +5,4 @@ __pycache__/
 # large downloaded datasets (see README for sources)
 */data/
 .pytest_cache/
+.claude/

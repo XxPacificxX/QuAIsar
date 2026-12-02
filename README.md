@@ -16,6 +16,8 @@
 
 **Qu**antum + **AI** + qua**sar**: a quantum × cyber × AI security research lab.
 
+🌐 **Website:** [xxpacificxx.github.io/QuAIsar](https://xxpacificxx.github.io/QuAIsar/). It's built from the results by `python site/build_site.py` into `docs/`.
+
 Five research starters where quantum computing, security, and machine learning meet.
 Every project runs end to end on a CPU laptop in minutes and writes its results to `results/<project>/`.
 

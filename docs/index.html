@@ -168,7 +168,7 @@ footer { margin-top:64px; border-top:1px solid var(--border); padding:24px 0 40p
 <article class="card exp"><div class="exp-num">02</div><h3>AI side-channel attack on ML-KEM</h3><p class="q">Can AI read post-quantum secret keys from power traces?</p><p class="a">Using the public ciphertext cut the traces needed by up to 10×.</p><p class="caveat">Simulated traces, no countermeasures.</p></article>
 <article class="card exp"><div class="exp-num">03</div><h3>Neural attack on lattice crypto</h3><p class="q">Can a neural network recover an LWE secret?</p><p class="a">Recovered the secret at 2 of 2 toy sizes (n = 16, 24).</p><p class="caveat">Brute force is still faster at these sizes.</p></article>
 <article class="card exp"><div class="exp-num">04</div><h3>Adversarial robustness of quantum AI</h3><p class="q">Are quantum classifiers harder to fool?</p><p class="a">Only under weak attacks: 44% → 0% accuracy under a strong attack. Written up as a paper.</p><p class="caveat">Simulated, 4–8 qubits, one dataset.</p></article>
-<article class="card exp"><div class="exp-num">05</div><h3>RL for quantum error correction</h3><p class="q">Can an AI agent decode quantum errors?</p><p class="a">Matched the standard decoder (7.8% vs 8.2% logical errors at p = 0.08).</p><p class="caveat">Distance-3 code only so far.</p></article></div>
+<article class="card exp"><div class="exp-num">05</div><h3>RL for quantum error correction</h3><p class="q">Can an AI agent decode quantum errors?</p><p class="a">Came close to the standard decoder (7.8% vs 8.2% logical errors at p = 0.08 in the original run). A paired re-check found it slightly worse in most comparisons.</p><p class="caveat">Distance-3 code only so far.</p></article></div>
   </section>
 
   <section class="wrap" id="downloads">
@@ -179,6 +179,7 @@ footer { margin-top:64px; border-top:1px solid var(--border); padding:24px 0 40p
       <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/QuAIsar-linkedin-deep-dive.pdf"><b>Deep dive (slides)</b><span>19 slides: question, method, result and caveats for each project</span></a>
       <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/QuAIsar-linkedin-carousel.pdf"><b>Overview (slides)</b><span>9 slides, one takeaway per project</span></a>
       <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/QuAIsar-shot-noise-update.pdf"><b>Hardware-noise update (slides)</b><span>Can measurement noise protect quantum AI?</span></a>
+      <a href="https://github.com/XxPacificxX/QuAIsar/blob/main/report/research-validation.md"><b>Validation report</b><span>Paired, multi-seed re-checks of the intrusion-detection and decoder experiments</span></a>
       <a href="https://github.com/XxPacificxX/QuAIsar"><b>Code and data</b><span>Everything is open source (MIT) and reproducible</span></a>
     </div>
   </section>

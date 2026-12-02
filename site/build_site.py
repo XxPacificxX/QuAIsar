@@ -241,8 +241,11 @@ def page(N, url, pages, author):
         ("04", "Adversarial robustness of quantum AI", "Are quantum classifiers harder to fool?",
          f"Only under weak attacks: {pct(vqc_f)} → {pct(vqc_p)} accuracy under a strong attack. Written up as a paper.",
          f"Simulated, {min(N['qubits'])}–{max(N['qubits'])} qubits, one dataset."),
+        # The paired 3-seed re-check is in report/research-validation.md (DQN slightly worse than
+        # MWPM in 7 of 9 shared-error comparisons), so "close to", not "matched".
         ("05", "RL for quantum error correction", "Can an AI agent decode quantum errors?",
-         f"Matched the standard decoder ({pct(dq, 1)} vs {pct(mw, 1)} logical errors at p = {pt}).",
+         f"Came close to the standard decoder ({pct(dq, 1)} vs {pct(mw, 1)} logical errors at p = {pt} in the "
+         f"original run). A paired re-check found it slightly worse in most comparisons.",
          f"Distance-{d} code only so far."),
     ]
     exp_html = "\n".join(
@@ -429,6 +432,7 @@ footer {{ margin-top:64px; border-top:1px solid var(--border); padding:24px 0 40
       <a href="{deep}"><b>Deep dive (slides)</b><span>19 slides: question, method, result and caveats for each project</span></a>
       <a href="{carousel}"><b>Overview (slides)</b><span>9 slides, one takeaway per project</span></a>
       <a href="{update}"><b>Hardware-noise update (slides)</b><span>Can measurement noise protect quantum AI?</span></a>
+      <a href="{blob(url, 'report/research-validation.md')}"><b>Validation report</b><span>Paired, multi-seed re-checks of the intrusion-detection and decoder experiments</span></a>
       <a href="{url}"><b>Code and data</b><span>Everything is open source (MIT) and reproducible</span></a>
     </div>
   </section>

@@ -276,7 +276,8 @@ def page(N, url, pages, author):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QuAIsar · Quantum × Cyber × AI research</title>
+<title>QuAIsar Research Lab</title>
+<link rel="artifact-thumbnail" href="og-image.png">
 <meta name="description" content="{esc(desc)}">
 <meta name="author" content="{esc(author)}">
 <link rel="icon" href="img/logo-mark.png">
@@ -290,18 +291,26 @@ def page(N, url, pages, author):
 {f'<meta property="og:url" content="{pages}">' if pages else ''}
 <meta name="twitter:card" content="summary_large_image">
 <style>
+/* Light by default; dark follows the system setting unless a host (such as the claude.ai viewer)
+   forces a theme with data-theme="light" or "dark" on the root element. */
 :root {{
+  color-scheme: light;
   --bg:#f8fafc; --surface:#ffffff; --ink:#0f172a; --muted:#475569; --border:#e2e8f0;
   --accent:#0e7490; --cyan:#0891b2; --violet:#7c3aed; --pink:#db2777; --gold:#b45309; --grey:#64748b;
   --navy:#0b1030; --hero-ink:#f1f5f9; --hero-muted:#a5b4cf;
 }}
 @media (prefers-color-scheme: dark) {{
-  :root {{ --bg:#0b1030; --surface:#141a45; --ink:#f1f5f9; --muted:#a5b4cf; --border:#26305e;
+  :root:not([data-theme="light"]) {{ color-scheme: dark;
+          --bg:#0b1030; --surface:#141a45; --ink:#f1f5f9; --muted:#a5b4cf; --border:#26305e;
           --accent:#22d3ee; --cyan:#22d3ee; --violet:#a78bfa; --pink:#f472b6; --gold:#fde68a; --grey:#94a3b8; }}
 }}
-* {{ box-sizing: border-box; }}
+:root[data-theme="dark"] {{ color-scheme: dark;
+  --bg:#0b1030; --surface:#141a45; --ink:#f1f5f9; --muted:#a5b4cf; --border:#26305e;
+  --accent:#22d3ee; --cyan:#22d3ee; --violet:#a78bfa; --pink:#f472b6; --gold:#fde68a; --grey:#94a3b8; }}
+* {{ box-sizing: border-box; min-width: 0; }}
 html {{ scroll-behavior: smooth; }}
-body {{ margin:0; background:var(--bg); color:var(--ink); line-height:1.6;
+@media (prefers-reduced-motion: reduce) {{ html {{ scroll-behavior: auto; }} }}
+body {{ margin:0; background:var(--bg); color:var(--ink); line-height:1.6; overflow-x: clip;
         font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }}
 a {{ color:var(--accent); }}
 .wrap {{ max-width:1040px; margin:0 auto; padding:0 16px; }}

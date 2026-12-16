@@ -154,7 +154,7 @@ def banner(theme):
         x = bb.x1 + 0.004
     ax.text(0.024, 0.33, "Quantum × Cyber × AI research lab", fontsize=19,
             fontfamily=FONT, color=c["muted"], va="baseline")
-    ax.text(0.024, 0.12, "Created with Claude Code", fontsize=13, fontfamily=FONT,
+    ax.text(0.024, 0.12, "Open, reproducible experiments", fontsize=13, fontfamily=FONT,
             color=c["muted"], va="baseline", style="italic")
     save(fig, f"banner-{theme}")
 

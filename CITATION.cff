@@ -11,10 +11,20 @@ authors:
 type: software
 license: MIT
 repository-code: "https://github.com/XxPacificxX/QuAIsar"
-date-released: "2026-11-30"
+version: 1.0.0
+date-released: "2026-12-16"
 keywords:
   - quantum computing
   - quantum machine learning
   - adversarial machine learning
   - post-quantum cryptography
   - cybersecurity
+preferred-citation:
+  type: article
+  title: "Single-Step Attacks Overstate the Adversarial Robustness of Angle-Encoded Quantum Classifiers"
+  authors:
+    - family-names: Koppelmann
+      given-names: Michael
+  year: 2026
+  status: preprint
+  url: "https://github.com/XxPacificxX/QuAIsar/blob/main/paper/QuAIsar-p7-paper.pdf"

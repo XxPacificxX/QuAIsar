@@ -1,15 +1,16 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-    <img src="assets/banner-light.svg" alt="QuAIsar: Quantum × Cyber × AI research lab. Created with Claude Code." width="560">
+    <img src="assets/banner-light.svg" alt="QuAIsar: Quantum × Cyber × AI research lab" width="560">
   </picture>
 </p>
 
 <p align="center">
   <a href="https://github.com/XxPacificxX/QuAIsar/actions/workflows/tests.yml"><img src="https://github.com/XxPacificxX/QuAIsar/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
-  <a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/Created%20with-Claude%20Code-D97757" alt="Created with Claude Code"></a>
   <img src="https://img.shields.io/badge/python-3.12%20%7C%203.14-3776AB" alt="Tested on Python 3.12 and 3.14">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
+  <a href="paper/QuAIsar-p7-paper.pdf"><img src="https://img.shields.io/badge/paper-PDF-b31b1b" alt="Paper (PDF)"></a>
+  <a href="CITATION.cff"><img src="https://img.shields.io/badge/cite-CITATION.cff-blue" alt="Cite this repository"></a>
 </p>
 
 # QuAIsar
@@ -37,7 +38,7 @@ Every project runs end to end on a CPU laptop in minutes and writes its results 
 
 **Quantum classifiers only look robust.** Across 15 trained models (4–8 qubits), a single-step attack (FGSM) leaves an angle-encoded quantum classifier at 44% accuracy at ε = 0.3, more than a classical network keeps. A strong iterative attack takes it to 0%. That still holds when the attacker sees only noisy 100-shot measurements, as on real hardware. The cause is the periodic angle encoding, which makes one big attack step overshoot, not genuine robustness.
 
-📝 Full write-up: [research paper (draft)](paper/QuAIsar-p7-paper.pdf).
+📝 Full write-up: [research paper](paper/QuAIsar-p7-paper.pdf).
 
 ## Get your own copy
 
@@ -127,7 +128,22 @@ Project 4 records held-out counts and Wilson intervals for accuracy and intrusio
 
 ## Citing
 
-GitHub's **Cite this repository** button (from [`CITATION.cff`](CITATION.cff)) gives APA and BibTeX entries for the code.
+If you use the code or results, please cite the paper. GitHub's **Cite this repository** button (from [`CITATION.cff`](CITATION.cff)) gives APA and BibTeX entries.
+
+```bibtex
+@misc{koppelmann2026quaisar,
+  author       = {Koppelmann, Michael},
+  title        = {Single-Step Attacks Overstate the Adversarial Robustness of
+                  Angle-Encoded Quantum Classifiers},
+  year         = {2026},
+  howpublished = {\url{https://github.com/XxPacificxX/QuAIsar}},
+  note         = {Version 1.0.0}
+}
+```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests and how to submit results, and [SECURITY.md](SECURITY.md) for vulnerability reports and the responsible-use statement. Everyone taking part agrees to the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Start your own project
 
@@ -141,7 +157,7 @@ This creates `p9_my_idea/run.py` and `p9_my_idea/README.md` from `templates/proj
 
 📄 **Latest report:** [QuAIsar-findings.pdf](report/QuAIsar-findings.pdf) · [Word version](report/QuAIsar-findings.docx)
 
-📝 **Research paper (draft):** [Single-Step Attacks Overstate the Adversarial Robustness of Angle-Encoded Quantum Classifiers](paper/QuAIsar-p7-paper.pdf), with [LaTeX source](paper/latex/main.tex). Its experiments are `p7_adversarial_qml/masking_study.py` and `mechanism.py`; rebuild it with `python paper/build_paper.py --pdf`.
+📝 **Research paper:** [Single-Step Attacks Overstate the Adversarial Robustness of Angle-Encoded Quantum Classifiers](paper/QuAIsar-p7-paper.pdf), with [LaTeX source](paper/latex/main.tex). Its experiments are `p7_adversarial_qml/masking_study.py` and `mechanism.py`; rebuild it with `python paper/build_paper.py --latex-pdf`.
 
 📣 **LinkedIn carousel:** [QuAIsar-linkedin-carousel.pdf](report/QuAIsar-linkedin-carousel.pdf), 9 slides with one takeaway each. Rebuild it with `python report/make_carousel.py`.
 
@@ -175,7 +191,7 @@ python assets/make_logo.py
 
 ## Caveats
 
-- All quantum circuits run on exact simulators (PennyLane `default.qubit`); no hardware noise or shot noise unless you add it.
+- All quantum circuits run on simulators (PennyLane `default.qubit`). The project 7 follow-ups add finite-shot attacks and depolarising noise (`p7_adversarial_qml/followups.py`); none of the results come from quantum hardware.
 - Datasets in 4 (fallback) and 5 are synthetic; label any reported results accordingly.
 - Project 6 parameters are intentionally toy-sized and insecure. Nothing here threatens real ML-KEM.
 
@@ -183,5 +199,5 @@ python assets/make_logo.py
 
 <p align="center">
   <img src="assets/logo-mark.svg" alt="QuAIsar logo" width="56"><br>
-  <sub>Created with <a href="https://claude.com/claude-code">Claude Code</a> · MIT License</sub>
+  <sub>MIT License · Built with the help of <a href="https://claude.com/claude-code">Claude Code</a></sub>
 </p>

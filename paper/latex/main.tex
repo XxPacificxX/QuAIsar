@@ -11,7 +11,7 @@
 \newtheorem{proposition}{Proposition}
 \title{Single-Step Attacks Overstate the Adversarial Robustness of Angle-Encoded Quantum Classifiers}
 \author{Michael Koppelmann}
-\date{November 2026 $\cdot$ Draft $\cdot$ Created with Claude Code}
+\date{December 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
@@ -131,7 +131,9 @@ MLP & +0.02 & 0\% & 0\% & 0\% & 0.01 & 0.00 \\
 \end{tabular}
 \end{table}
 
-Table \ref{tab:checklist} separates two explanations. The large FGSM-PGD gap for the VQC (+0.44) is the classic masking symptom. Yet the other symptoms are absent. At $\varepsilon=0.3$ the gradient-free SPSA attack beats PGD in 0\% of VQC runs, and across all budgets the gradient-free attack beats white-box PGD in only 1 of 60 run--budget pairs, at $\varepsilon=0.05$. Transfer from the MLP is weaker than white-box PGD (accuracy 0.24), and unbounded attacks leave at most 0.06. The VQC's gradients are informative; iterative attacks using them succeed. What fails is the single linearization. On 71\% of test points the margin along the FGSM ray turns around before the full step. A line search along the same direction recovers only 43\% of the gap, so the gradient sign at $x$ is itself a poor guide a distance $\varepsilon$ away, as the curvature bound predicts. Preliminary runs with two stronger attacks ($n=4$, 4 seeds) agree. Auto-PGD~\cite{croce2020} leaves the VQC at 0\% at $\varepsilon=0.3$, as PGD does (0\%), and the score-based Square attack~\cite{andriushchenko2020}, which never uses gradients, never beats PGD for any model or budget.
+Table \ref{tab:checklist} separates two explanations. The large FGSM-PGD gap for the VQC (+0.44) is the classic masking symptom. Yet the other symptoms are absent. At $\varepsilon=0.3$ the gradient-free SPSA attack beats PGD in 0\% of VQC runs, and across all budgets the gradient-free attack beats white-box PGD in only 1 of 60 run--budget pairs, at $\varepsilon=0.05$. Transfer from the MLP is weaker than white-box PGD (accuracy 0.24), and unbounded attacks leave at most 0.06. The VQC's gradients are informative; iterative attacks using them succeed. What fails is the single linearization. On 71\% of test points the margin along the FGSM ray turns around before the full step. A line search along the same direction recovers only 43\% of the gap, so the gradient sign at $x$ is itself a poor guide a distance $\varepsilon$ away, as the curvature bound predicts. Two stronger attacks agree across all 15 runs. Auto-PGD~\cite{croce2020} leaves the VQC at 0\% at $\varepsilon=0.3$, as PGD does (0\%), and the score-based Square attack~\cite{andriushchenko2020}, which never uses gradients, beats PGD in only 6 of 180 model-run-budget cases.
+
+The gap is not an artefact of a few runs. Across the 15 paired runs the VQC's FGSM-PGD gap at $\varepsilon=0.3$ is +0.44 (95\% CI +0.41 to +0.48, $t$-interval over runs) and positive in 15 of 15; the paired difference between the VQC's and the SinMLP's gap is +0.31 (95\% CI +0.26 to +0.36).
 
 The SinMLP, which shares the VQC's per-feature input frequencies but nothing quantum, shows the same symptoms in kind but smaller (pooled gap +0.14, 44\% non-monotone). Its gap is 49\% of the VQC's at $n=4$, 25\% of the VQC's at $n=6$, 20\% of the VQC's at $n=8$. The VQC's gap holds steady as $n$ grows (+0.42, +0.45, +0.47), while the SinMLP's shrinks. A plausible reason, which we leave to future work, is that the entangling layers give the VQC every combined frequency $\omega\cdot x$ across features directly, whereas the SinMLP sees per-feature frequencies and must build combinations in its hidden layers. The ReLU MLP shows a gap of only +0.02 and 0\% non-monotone points. The transfer results also qualify earlier observations that classical adversarial examples transfer poorly to quantum classifiers~\cite{west2022}: here too transfer is weaker than white-box PGD, but white-box PGD defeats the VQC completely, so poor transfer is not evidence of robustness.
 
@@ -143,7 +145,7 @@ The SinMLP, which shares the VQC's per-feature input frequencies but nothing qua
 \label{fig:rays}
 \end{figure}
 
-Figure \ref{fig:rays} shows the overshoot directly. For the VQC the median margin along the FGSM ray flattens near zero well before the full step, and many individual points reach their minimum inside the threat ball and then turn back towards correct classification: FGSM overshoots on 58\% of points. The SinMLP overshoots on 38\% of points. The ReLU MLP's margin keeps falling along the whole ray, overshooting on 0\%.
+Figure \ref{fig:rays} shows the overshoot directly. For the VQC the median margin along the FGSM ray flattens near zero well before the full step, and many individual points reach their minimum inside the threat ball and then turn back towards correct classification: FGSM overshoots on 58\% of points. The SinMLP overshoots on 38\% of points. The ReLU MLP's margin keeps falling along the whole ray, overshooting on 0\%. These shares come from one trained model of each kind at $n=4$ and count only correctly classified points, on a finer grid of step sizes, so they differ from the pooled non-monotone shares in Table \ref{tab:checklist}.
 
 \begin{figure}[t]
 \centering
@@ -170,7 +172,7 @@ Figure \ref{fig:rays} shows the overshoot directly. For the VQC the median margi
 \end{tabular}
 \end{table}
 
-The sweep (Figure \ref{fig:sweep}, Table \ref{tab:sweep}) tests the causal prediction. Raising the encoding frequency from $s=0.25$ to $s=1.5$ raises the VQC's FGSM-PGD gap from +0.02 to +0.52; at $s=2$ it eases to +0.42 as clean accuracy falls to 85\% (from 96\% at $s=1$), which caps how large the gap can be. The SinMLP's gap rises from +0.04 to +0.30, while the ReLU MLP stays at +0.03. The share of overshooting points rises monotonically with $s$ for the VQC. Apparent FGSM robustness can therefore be dialled up or down through a classical hyperparameter of the encoding, with no change to the quantum part of the model.
+The sweep (Figure \ref{fig:sweep}, Table \ref{tab:sweep}) tests the causal prediction. Raising the encoding frequency from $s=0.25$ to $s=1.5$ raises the VQC's FGSM-PGD gap from +0.02 to +0.52; at $s=2$ it eases to +0.42 as clean accuracy falls to 85\% (from 96\% at $s=1$), which caps how large the gap can be. The SinMLP's gap rises from +0.04 to +0.30, while the ReLU MLP stays at +0.03. The share of overshooting points rises monotonically with $s$ for the VQC. Apparent FGSM robustness can therefore be dialled up or down through a classical hyperparameter of the encoding, with no change to the quantum part of the model. The sweep retrains every model from a fresh initialisation, so its $s=1$ row is an independent replicate of the $n=4$ models in Table \ref{tab:main}: its VQC gap is +0.32 against +0.42 there. The difference comes from FGSM accuracy, which varies with initialisation (32\% vs 42\%), while PGD-50x5 reaches 0\% in both; the ordering across $s$ is unaffected.
 
 \subsection{Attackers limited to measurement shots}
 On quantum hardware an attacker never sees the exact circuit output, only averages over a finite number of measurement shots, and must estimate input gradients from such averages. Shot noise cannot occur in a classical model, so it is a natural candidate for genuinely quantum gradient masking. We therefore repeat the evaluation with an attacker who sees each expectation value only as an $N$-shot estimate, $N\in\{10{,}000, 1{,}000, 100\}$, and computes input gradients with the parameter-shift rule~\cite{mitarai2018,schuld2019grad} on those noisy estimates. The models are the same trained VQCs, and success is scored on the exact model (15 runs over $n\in\{4,6,8\}$).
@@ -201,6 +203,28 @@ exact & 61 $\pm$ 9 & 44 $\pm$ 15 & 49 $\pm$ 14 & 44 $\pm$ 6 & 0 $\pm$ 0 & 3 $\pm
 
 Shot noise does not protect the VQC against the iterative attack. Even with only 100 shots per expectation value, PGD-50x5 reduces accuracy to at most 1\% at $\varepsilon=0.3$ in every run (Figure \ref{fig:shots}, Table \ref{tab:shots}); at $\varepsilon=0.1$ it is only slightly weaker than with exact gradients (49\% vs 44\% accuracy). FGSM is unchanged (44\% exact, 46\% at 100 shots): its failure comes from curvature, not from noisy gradients. The score-based Square attack is the only one that degrades, from 3\% to 29\% at $\varepsilon=0.3$ (at $n=8$: 3\% to 38\%), because comparing noisy scores of nearby inputs needs many shots. It never beats white-box PGD. A hardware-realistic attacker is therefore no weaker than the exact white-box attacker, and shot noise adds no masking that iterative attacks fail to overcome.
 
+\subsection{Hardware noise on the classifier}
+Shot noise affects only what the attacker sees. Hardware noise also changes the model, and has been credited with robustness on superconducting processors~\cite{hwbench2025}. We therefore train and attack VQCs simulated as density matrices with a local depolarising channel of probability $p$ on every qubit after every layer, trained with the noise present, for $p\in\{0, 0.01, 0.03, 0.1\}$ ($n=4$, 3 seeds). Density-matrix simulation is costly, so this experiment uses 100 test points, PGD-50 with 2 restarts, Auto-PGD with 50 iterations and 2 restarts, and a 300-query Square attack.
+
+\begin{table}[t]
+\centering
+\caption{VQC accuracy in \% (mean $\pm$ s.d. over 3 seeds) under depolarising noise of probability $p$, at $\varepsilon=0.1$ and $\varepsilon=0.3$.}
+\label{tab:noise}
+\small
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{p} & \textbf{Clean} & \textbf{FGSM 0.1} & \textbf{PGD 0.1} & \textbf{Square 0.1} & \textbf{FGSM 0.3} & \textbf{PGD 0.3} & \textbf{Square 0.3} \\
+\midrule
+0 & 97 $\pm$ 1 & 70 $\pm$ 4 & 61 $\pm$ 7 & 62 $\pm$ 7 & 42 $\pm$ 3 & 1 $\pm$ 0 & 2 $\pm$ 0 \\
+0.01 & 97 $\pm$ 1 & 65 $\pm$ 6 & 60 $\pm$ 7 & 60 $\pm$ 7 & 41 $\pm$ 4 & 0 $\pm$ 0 & 5 $\pm$ 3 \\
+0.03 & 97 $\pm$ 1 & 68 $\pm$ 7 & 61 $\pm$ 8 & 61 $\pm$ 8 & 36 $\pm$ 4 & 1 $\pm$ 1 & 4 $\pm$ 2 \\
+0.1 & 97 $\pm$ 2 & 74 $\pm$ 4 & 71 $\pm$ 7 & 72 $\pm$ 5 & 32 $\pm$ 11 & 3 $\pm$ 0 & 2 $\pm$ 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Depolarising noise does not make the classifier robust. The best white-box attack leaves at most 3\% accuracy at $\varepsilon=0.3$ in any run and at any noise level, and the FGSM-PGD gap is +0.41 without noise and +0.30 at $p=0.1$. The score-based Square attack beats the best white-box attack in 4 of 24 run-budget-noise cases, by at most 2 percentage points (2 of 100 test points), so the noise adds no meaningful gradient masking. The one effect that survives the strongest attacks is modest, uncertain with 3 seeds, and confined to the smaller budget: at $\varepsilon=0.1$ the $p=0.1$ model keeps 70\% accuracy against the best white-box attack, against 60\% without noise, with clean accuracy unchanged. At $\varepsilon=0.3$ it is 2\% against 0\%.
+
 \section{Discussion}\label{sec:discussion}
 \textbf{What the results do and do not show.} They do not show that quantum classifiers are inherently less robust. Clean accuracy is matched, and the strongest attacks defeat all three models at large budgets. They show that FGSM is not a valid robustness measure for angle-encoded models: its failure is predictable from the encoding spectrum, vanishes at low encoding frequency, and appears in smaller form in classical models with the same per-feature spectrum. Robustness claims based on single-step attacks, or on attacks that are only weak against periodic models, should be re-examined.
 
@@ -212,16 +236,16 @@ Shot noise does not protect the VQC against the iterative attack. Even with only
 
 \section{Limitations}\label{sec:limits}
 \begin{itemize}
-\item Models are trained and scored with exact simulation. Shot noise is modelled for the attacker only; hardware noise such as decoherence is not modelled, and noisy hardware may add genuinely stochastic masking.
+\item Hardware noise is modelled only as a local depolarising channel at $n=4$ with reduced attack budgets; correlated, coherent and readout errors on real devices are not modelled.
 \item Scale is small: 4--8 qubits, one dataset (digits 3 vs 8, PCA-reduced) and one circuit family. Amplitude-encoded and larger models are not covered.
-\item The stronger Auto-PGD and Square attacks so far cover $n=4$ with 4 seeds; extending them to every qubit count is in progress.
+\item Auto-PGD and Square run with fixed budgets (100 iterations with 5 restarts, and 1,000 queries); larger budgets could only lower the reported robust accuracies.
 \item The Bernstein bound is worst-case and loose in $n$; we use it for its scaling in $s\varepsilon$, which the sweep tests, not for its constant.
 \end{itemize}
 \section{Conclusion}\label{sec:conclusion}
 Angle-encoded quantum classifiers look robust to single-step attacks because their periodic encoding makes the loss curve inside the threat ball, not because they are robust. Strong iterative attacks remove the effect, the encoding frequency controls it, and a classical model with the same encoding reproduces it in smaller form. Evaluations of quantum adversarial robustness should adopt the same standards as classical ones.
 
 \section*{Reproducibility}
-All code, raw results and this manuscript's build script are available at https://github.com/XxPacificxX/QuAIsar. The experiments run on a laptop CPU: masking\_study.py produces Tables \ref{tab:main}--\ref{tab:checklist} and mechanism.py produces the mechanism figures, while followups.py produces the shot-limited attacker results (--exp shots) and the Auto-PGD and Square results (--exp attacks). Every number in this paper is generated from the saved results files.
+All code, raw results and this manuscript's build script are available at https://github.com/XxPacificxX/QuAIsar. The experiments run on a laptop CPU: masking\_study.py produces Tables \ref{tab:main}--\ref{tab:checklist} and mechanism.py produces the mechanism figures, while followups.py produces the shot-limited attacker results (--exp shots) and the Auto-PGD and Square results (--exp attacks), and the depolarising-noise results (--exp noise --qubits 4 --seeds 3 --restarts 2 --apgd-iters 50 --square-queries 300 --test-limit 100). Every number in this paper is generated from the saved results files.
 
 \section*{Use of AI tools}
 The experiment code, analysis and an initial draft of this manuscript were created with Claude Code (Anthropic). The author directed the research, reviewed the code, results and text, and takes full responsibility for the content.

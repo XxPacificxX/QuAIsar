@@ -2,6 +2,7 @@
 
     python paper/build_paper.py           # paper/latex/main.tex, paper/QuAIsar-p7-paper.docx
     python paper/build_paper.py --pdf     # also PDF via Word (Windows) or LibreOffice
+    python paper/build_paper.py --latex-pdf   # submission PDF via pdflatex (needs TeX Live)
 
 Every number in the text comes from results/p7_masking_study/. Claims that
 depend on the data are worded from the data, so a re-run cannot leave a stale
@@ -78,6 +79,8 @@ class Data:
         sp, ap = fu / "raw_shots_q4-6-8.json", fu / "raw_attacks_q4-6-8.json"
         self.shots = json.loads(sp.read_text()) if sp.exists() else None
         self.strong = json.loads(ap.read_text()) if ap.exists() else None
+        npaths = sorted(fu.glob("raw_noise_q*.json"))
+        self.noise = json.loads(npaths[0].read_text()) if npaths else None
 
     def shot_vals(self, setting, attack, eps, n=None):
         """Per-run VQC accuracy when the attacker only sees `setting` (exact or N shots)."""
@@ -236,6 +239,14 @@ def content(D, author, affiliation, url):
     ratio_sin = gap["SinMLP"] / gap["VQC"] if gap["VQC"] > 0 else float("nan")
     ratio_by_n = {n: D.gap("SinMLP", e, n).mean() / max(D.gap("VQC", e, n).mean(), 1e-9) for n in D.qubits}
     gap_by_n = {n: D.gap("VQC", e, n).mean() for n in D.qubits}
+    gap_runs = D.gap("VQC", e)
+    gap_diff = gap_runs - D.gap("SinMLP", e)
+
+    def t_ci(v):
+        from scipy.stats import t as student_t
+        h = student_t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))
+        return v.mean() - h, v.mean() + h
+    gap_ci, diff_ci = t_ci(gap_runs), t_ci(gap_diff)
     # gradient-free vs white-box over every (run, budget) pair, not just the largest budget
     eps_all = [str(x) for x in D.eps]
     spsa_pairs = [(n, ee) for ee in eps_all for n, s in D.cells
@@ -297,6 +308,7 @@ def content(D, author, affiliation, url):
         st_beats = sum(c[m]["attacks"]["Square-1k"][ee] < c[m]["attacks"]["PGD-50x5"][ee] - 1e-9
                        for c in st_cells.values() for m in MODELS for ee in st_eps)
         st_pairs = len(st_cells) * len(MODELS) * len(st_eps)
+        st_complete = set(st_cells) >= {f"{n}_{sd}" for n, sd in D.cells}
 
     title = "Single-Step Attacks Overstate the Adversarial Robustness of Angle-Encoded Quantum Classifiers"
     abstract = (
@@ -475,13 +487,19 @@ def content(D, author, affiliation, url):
                 + ("a small part" if ls["VQC"] is None else pct(ls["VQC"])) +
                 " of the gap, so the gradient sign at $x$ is itself a poor guide a distance $\\varepsilon$ away, "
                 "as the curvature bound predicts."
-                + (f" Preliminary runs with two stronger attacks ($n={','.join(map(str, st_q))}$, {len(st_cells)} seeds) "
-                   f"agree. Auto-PGD [@croce2020] leaves the VQC at {pct(st_get('VQC', 'APGD-100x5', e))} at "
+                + ((f" Two stronger attacks agree across all {len(st_cells)} runs. " if st_complete else
+                    f" Preliminary runs with two stronger attacks ($n={','.join(map(str, st_q))}$, {len(st_cells)} runs) agree. ")
+                   + f"Auto-PGD [@croce2020] leaves the VQC at {pct(st_get('VQC', 'APGD-100x5', e))} at "
                    f"$\\varepsilon={e}$, as PGD does ({pct(st_get('VQC', 'PGD-50x5', e))}), and the score-based "
                    f"Square attack [@andriushchenko2020], which never uses gradients, "
-                   + ("never beats PGD" if st_beats == 0 else f"beats PGD in only {st_beats} of {st_pairs} cases")
-                   + f" for any model or budget." if ST and e in ST["cells"][next(iter(ST["cells"]))]["VQC"]["attacks"]["PGD-50x5"]
+                   + ("never beats PGD for any model or budget." if st_beats == 0 else
+                      f"beats PGD in only {st_beats} of {st_pairs} model-run-budget cases.") if ST and e in ST["cells"][next(iter(ST["cells"]))]["VQC"]["attacks"]["PGD-50x5"]
                    else "")),
+          ("p", f"The gap is not an artefact of a few runs. Across the {len(gap_runs)} paired runs the VQC's "
+                f"FGSM-PGD gap at $\\varepsilon={e}$ is {gap_runs.mean():+.2f} (95% CI {gap_ci[0]:+.2f} to "
+                f"{gap_ci[1]:+.2f}, $t$-interval over runs) and positive in {int((gap_runs > 0).sum())} of "
+                f"{len(gap_runs)}; the paired difference between the VQC's and the SinMLP's gap is "
+                f"{gap_diff.mean():+.2f} (95% CI {diff_ci[0]:+.2f} to {diff_ci[1]:+.2f})."),
           ("p", f"The SinMLP, which shares the VQC's per-feature input frequencies but nothing quantum, shows the same "
                 f"symptoms in kind but smaller (pooled gap {gap['SinMLP']:+.2f}, {pct(nonmono['SinMLP'])} non-monotone). "
                 "Its gap is " + ", ".join(f"{pct(r)} of the VQC's at $n={n}$" for n, r in ratio_by_n.items()) + ". "
@@ -510,7 +528,9 @@ def content(D, author, affiliation, url):
                     f"inside the threat ball and then turn back towards correct classification: FGSM overshoots on "
                     f"{pct(rays['VQC']['overshoot_share'])} of points. The SinMLP overshoots on "
                     f"{pct(rays['SinMLP']['overshoot_share'])} of points. The ReLU MLP's margin keeps falling along the "
-                    f"whole ray, overshooting on {pct(rays['MLP']['overshoot_share'])}."),
+                    f"whole ray, overshooting on {pct(rays['MLP']['overshoot_share'])}. These shares come from one trained "
+                    f"model of each kind at $n={mech_n}$ and count only correctly classified points, on a finer grid "
+                    f"of step sizes, so they differ from the pooled non-monotone shares in Table [#tab:checklist]."),
               ("figure", "fig:sweep", str(RES / "mechanism_sweep.png"),
                f"Encoding-frequency sweep ($n={mech_n}$, {mech_seeds} seeds, $\\varepsilon={me}$). Left: FGSM−PGD gap; "
                "centre: share of points where FGSM overshoots; right: clean accuracy. Dashed: ReLU MLP.", 1.0),
@@ -528,7 +548,17 @@ def content(D, author, affiliation, url):
                     + ("The share of overshooting points rises monotonically with $s$ for the VQC. "
                        if mono_vqc else "The share of overshooting points generally rises with $s$. ")
                     + "Apparent FGSM robustness can therefore be dialled up or down through a classical "
-                    "hyperparameter of the encoding, with no change to the quantum part of the model.")]
+                    "hyperparameter of the encoding, with no change to the quantum part of the model."
+                    + (f" The sweep retrains every model from a fresh initialisation, so its $s=1$ row is an "
+                       f"independent replicate of the $n={mech_n}$ models in Table [#tab:main]: its VQC gap is "
+                       f"{g_by_s[1.0]:+.2f} against {D.gap('VQC', me, mech_n).mean():+.2f} there. The difference "
+                       f"comes from FGSM accuracy, which varies with initialisation ("
+                       f"{pct(mech('VQC', 1.0, 'FGSM').mean())} vs {pct(D.vals('VQC', 'FGSM', me, mech_n).mean())}), "
+                       + ("while PGD-50x5 reaches 0% in both" if max(mech('VQC', 1.0, 'PGD-50x5').max(),
+                                                                      D.vals('VQC', 'PGD-50x5', me, mech_n).max()) < 0.005
+                          else "and from PGD-50x5")
+                       + "; the ordering across $s$ is unaffected."
+                       if 1.0 in g_by_s and abs(g_by_s[1.0] - D.gap('VQC', me, mech_n).mean()) > 0.05 else ""))]
 
     if SH and fewest_n:
         rows4 = [[("exact" if s == "exact" else f"{int(s.split('=')[1]):,}")]
@@ -568,6 +598,72 @@ def content(D, author, affiliation, url):
                     + "A hardware-realistic attacker is therefore no weaker than the exact white-box attacker, and "
                     "shot noise adds no masking that iterative attacks fail to overcome.")]
 
+    NZ = D.noise
+    if NZ and NZ["cells"]:
+        nz_cells = list(NZ["cells"].values())
+        nz_set = [k for k in ("p=0", "p=0.01", "p=0.03", "p=0.1") if k in nz_cells[0]]
+        nz_eps = [str(x) for x in NZ["eps"]]
+        nz_hi, nz_lo = nz_eps[-1], nz_eps[0]
+        nz_q = sorted({int(k.split("_")[0]) for k in NZ["cells"]})
+        na = NZ["args"]
+
+        def nz(setting, attack, ee=None):
+            if attack == "clean":
+                return np.array([c[setting]["clean"] for c in nz_cells])
+            return np.array([c[setting]["attacks"][attack][ee] for c in nz_cells])
+        rows5 = [[k.replace("p=", "")] + [fmt_pct(nz(k, "clean"))]
+                 + [fmt_pct(nz(k, a, ee)) for ee in (nz_lo, nz_hi) for a in ("FGSM", "PGD-50x5", "Square-1k")]
+                 for k in nz_set]
+        p_hi = nz_set[-1]
+        gap0 = (nz("p=0", "FGSM", nz_hi) - nz("p=0", "PGD-50x5", nz_hi)).mean()
+        gap_hi = (nz(p_hi, "FGSM", nz_hi) - nz(p_hi, "PGD-50x5", nz_hi)).mean()
+        best_wb = {k: np.minimum(nz(k, "PGD-50x5", nz_hi), nz(k, "APGD-100x5", nz_hi)) for k in nz_set}
+        nz_pgd_max = max(best_wb[k].max() for k in nz_set)
+        nz_sq_beats = sum(int((nz(k, "Square-1k", ee) < np.minimum(nz(k, "PGD-50x5", ee), nz(k, "APGD-100x5", ee))
+                               - 1e-9).sum()) for k in nz_set for ee in nz_eps)
+        nz_pairs = len(nz_cells) * len(nz_set) * len(nz_eps)
+        nz_sq_margin = max(float((np.minimum(nz(k, "PGD-50x5", ee), nz(k, "APGD-100x5", ee))
+                                  - nz(k, "Square-1k", ee)).max()) for k in nz_set for ee in nz_eps)
+        n_test = na["test_limit"] or None
+        wb_lo = {k: np.minimum(nz(k, "PGD-50x5", nz_lo), nz(k, "APGD-100x5", nz_lo)).mean() for k in nz_set}
+        B += [("h2", "Hardware noise on the classifier"),
+              ("p", "Shot noise affects only what the attacker sees. Hardware noise also changes the model, and "
+                    "has been credited with robustness on superconducting processors [@hwbench2025]. We therefore "
+                    "train and attack VQCs simulated as density matrices with a local depolarising channel of "
+                    "probability $p$ on every qubit after every layer, trained with the noise present, for "
+                    f"$p\\in\\{{{', '.join(k.replace('p=', '') for k in nz_set)}\\}}$ "
+                    f"($n={','.join(map(str, nz_q))}$, {len(nz_cells)} seeds). Density-matrix simulation is costly, "
+                    f"so this experiment uses {na['test_limit'] or 'all'} test points, PGD-50 with "
+                    f"{na['restarts']} restarts, Auto-PGD with {na['apgd_iters']} iterations and "
+                    f"{na['restarts']} restarts, and a {na['square_queries']}-query Square attack."),
+              ("table", "tab:noise", f"VQC accuracy in % (mean ± s.d. over {len(nz_cells)} seeds) under depolarising "
+                                     f"noise of probability $p$, at $\\varepsilon={nz_lo}$ and "
+                                     f"$\\varepsilon={nz_hi}$.",
+               ["p", "Clean", f"FGSM {nz_lo}", f"PGD {nz_lo}", f"Square {nz_lo}", f"FGSM {nz_hi}", f"PGD {nz_hi}",
+                f"Square {nz_hi}"], rows5, "lrrrrrrr"),
+              ("p", ("Depolarising noise does not make the classifier robust. " if nz_pgd_max < 0.1 else
+                     "Depolarising noise leaves some accuracy under the strongest attack. ")
+                    + f"The best white-box attack leaves at most "
+                    f"{pct(nz_pgd_max)} accuracy at $\\varepsilon={nz_hi}$ in any run and at any noise level, and "
+                    f"the FGSM-PGD gap is {gap0:+.2f} without noise and {gap_hi:+.2f} at $p={p_hi.replace('p=', '')}$. "
+                    + ("The score-based Square attack never beats the best white-box attack, so the noise adds no "
+                       "gradient masking either."
+                       if nz_sq_beats == 0 else
+                       f"The score-based Square attack beats the best white-box attack in {nz_sq_beats} of {nz_pairs} "
+                       f"run-budget-noise cases, by at most {100 * nz_sq_margin:.0f} percentage points"
+                       + (f" ({round(nz_sq_margin * n_test)} of {n_test} test points)" if n_test else "")
+                       + (", so the noise adds no meaningful gradient masking." if nz_sq_margin <= 0.02 else
+                          ", a sign that the noise adds some gradient masking that a full adaptive evaluation "
+                          "should probe."))
+                    + (f" The one effect that survives the strongest attacks is modest, uncertain with "
+                       f"{len(nz_cells)} seeds, and confined to the smaller "
+                       f"budget: at $\\varepsilon={nz_lo}$ the $p={p_hi.replace('p=', '')}$ model keeps "
+                       f"{pct(wb_lo[p_hi])} accuracy against the best white-box attack, against {pct(wb_lo['p=0'])} "
+                       f"without noise, with clean accuracy unchanged. At $\\varepsilon={nz_hi}$ it is "
+                       f"{pct(best_wb[p_hi].mean())} against {pct(best_wb['p=0'].mean())}."
+                       if wb_lo[p_hi] - wb_lo["p=0"] > 0.05 else "")
+                    )]
+
     B += [("h1", "Discussion", "sec:discussion"),
           ("p", "**What the results do and do not show.** They do not show that quantum classifiers are inherently "
                 "less robust. Clean accuracy is matched, and the strongest attacks defeat all three models at large "
@@ -596,14 +692,18 @@ def content(D, author, affiliation, url):
 
     B += [("h1", "Limitations", "sec:limits"),
           ("bullets", [
-              ("Models are trained and scored with exact simulation. Shot noise is modelled for the attacker only; "
+              ("Hardware noise is modelled only as a local depolarising channel at $n=4$ with reduced attack "
+               "budgets; correlated, coherent and readout errors on real devices are not modelled." if D.noise and D.noise["cells"] else
+               "Models are trained and scored with exact simulation. Shot noise is modelled for the attacker only; "
                "hardware noise such as decoherence is not modelled, and noisy hardware may add genuinely stochastic "
                "masking." if SH and fewest_n else
                "Simulations are exact: no shot noise or hardware noise, which may add genuinely stochastic masking."),
               f"Scale is small: {min(D.qubits)}–{max(D.qubits)} qubits, one dataset (digits 3 vs 8, PCA-reduced) and "
               "one circuit family. Amplitude-encoded and larger models are not covered.",
-              (f"The stronger Auto-PGD and Square attacks so far cover $n={','.join(map(str, st_q))}$ with "
-               f"{len(st_cells)} seeds; extending them to every qubit count is in progress." if ST else
+              ("Auto-PGD and Square run with fixed budgets (100 iterations with 5 restarts, and 1,000 queries); "
+               "larger budgets could only lower the reported robust accuracies." if ST and st_complete else
+               f"The stronger Auto-PGD and Square attacks so far cover $n={','.join(map(str, st_q))}$ with "
+               f"{len(st_cells)} runs; extending them to every qubit count is in progress." if ST else
                "SPSA's budget bounds the strength of the gradient-free check; a stronger score-based attack "
                "(e.g. Square Attack, AutoAttack [@croce2020]) would tighten it."),
               "The Bernstein bound is worst-case and loose in $n$; we use it for its scaling in $s\\varepsilon$, "
@@ -622,6 +722,8 @@ def content(D, author, affiliation, url):
                 "mechanism figures"
                 + (", while followups.py produces the shot-limited attacker results (--exp shots) and the Auto-PGD "
                    "and Square results (--exp attacks)" if SH or ST else "")
+                + (", and the depolarising-noise results (--exp noise --qubits 4 --seeds 3 --restarts 2 "
+                   "--apgd-iters 50 --square-queries 300 --test-limit 100)" if D.noise and D.noise["cells"] else "")
                 + ". Every number in this paper is generated from the saved results files."),
           ("h1*", "Use of AI tools"),
           ("p", "The experiment code, analysis and an initial draft of this manuscript were created with Claude Code "
@@ -629,7 +731,7 @@ def content(D, author, affiliation, url):
                 "responsibility for the content.")]
 
     meta = {"title": title, "author": author, "affiliation": affiliation,
-            "date": dt.date.today().strftime("%B %Y") + " · Draft · Created with Claude Code", "abstract": abstract}
+            "date": dt.date.today().strftime("%B %Y"), "abstract": abstract}
     return meta, B
 
 
@@ -657,7 +759,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--author", default=None)
     ap.add_argument("--affiliation", default="")
-    ap.add_argument("--pdf", action="store_true")
+    ap.add_argument("--pdf", action="store_true", help="also export the DOCX to PDF (Word or LibreOffice)")
+    ap.add_argument("--latex-pdf", action="store_true",
+                    help="compile latex/main.tex with pdflatex and use it as QuAIsar-p7-paper.pdf (the submission PDF)")
     a = ap.parse_args()
     author = a.author or git("config", "user.name") or "Author"
     url = git("remote", "get-url", "origin").removesuffix(".git")
@@ -667,7 +771,13 @@ def main():
     docx = to_docx(meta, blocks, REFS, HERE / "QuAIsar-p7-paper.docx")
     print(f"Wrote {tex.relative_to(ROOT)} and {docx.relative_to(ROOT)}  "
           f"({len(D.cells)} result cells; mechanism data: {'yes' if D.mech else 'no'})")
-    if a.pdf:
+    if a.latex_pdf:
+        for _ in range(2):
+            subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "main.tex"],
+                           cwd=tex.parent, check=True, capture_output=True)
+        shutil.copy2(tex.parent / "main.pdf", HERE / "QuAIsar-p7-paper.pdf")
+        print("Wrote paper/QuAIsar-p7-paper.pdf from LaTeX")
+    elif a.pdf:
         print(f"Wrote {to_pdf(docx).relative_to(ROOT)}")
 
 

@@ -113,6 +113,44 @@ python p4_qml_ids/run.py
 
 You can skip activation by calling the environment's Python directly, for example `.venv\Scripts\python.exe p4_qml_ids\run.py`. That also works on machines where security policy blocks activation scripts. Every script takes `--help`, and results go to `results/<project>/`.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  N["new_project.py<br/>templates/project/"] -. "scaffolds" .-> X
+  subgraph X["Experiments"]
+    P4["p4_qml_ids"]
+    P5["p5_pqc_sidechannel"]
+    P6["p6_lwe_ml_attack"]
+    P7["p7_adversarial_qml<br/>run, masking_study,<br/>mechanism, followups"]
+    P8["p8_rl_quantum"]
+  end
+  C["common/<br/>safe_run, set_seed,<br/>save_results, statistics"] --> X
+  X --> R["results/&lt;project&gt;/<br/>JSON + figures"]
+  R --> PA["paper/build_paper.py<br/>LaTeX, PDF, DOCX"]
+  PA --> AX["tools/make_arxiv_bundle.py<br/>arXiv upload"]
+  R --> RE["report/<br/>findings report, LinkedIn slides"]
+  R --> SI["site/build_site.py<br/>docs/ for GitHub Pages"]
+```
+
+Every project folder is a self-contained experiment with a `run.py` entry point. Project 7 adds
+the scripts behind the paper: `masking_study.py` (FGSM vs PGD across 15 models),
+`mechanism.py` (loss along attack rays and the encoding-frequency sweep) and `followups.py`
+(Auto-PGD, Square, finite-shot and depolarising-noise attacks).
+
+Shared code lives in [`common/`](common):
+
+| Module | Role |
+| --- | --- |
+| [`safety.py`](common/safety.py) | `safe_run()` caps CPU threads, lowers process priority, blocks outbound network connections, and pauses or stops cleanly when RAM or the time budget runs low. |
+| [`utils.py`](common/utils.py) | Seeding, atomic result writes, and `results_dir()`, which honours `QUAISAR_RESULTS_DIR`. |
+| [`statistics.py`](common/statistics.py) | `binomial_summary()`: counts, rates and 95% Wilson intervals used in the reports. |
+
+Experiments save after every work unit, so an interrupted run resumes where it stopped. Nothing
+downstream recomputes a number: the paper, the findings report, the LinkedIn slides and the
+website all read `results/`, so rebuilding them after a new run updates every figure and table
+at once.
+
 ## Tests
 
 ```

@@ -129,6 +129,7 @@ def to_latex(meta, blocks, refs, out_dir: Path):
          r"\usepackage[utf8]{inputenc}", r"\usepackage[T1]{fontenc}", r"\usepackage{lmodern}",
          r"\usepackage[margin=1in]{geometry}", r"\usepackage{amsmath,amssymb,amsthm}",
          r"\usepackage{graphicx}", r"\usepackage{booktabs}", r"\usepackage[hidelinks]{hyperref}",
+         r"\hypersetup{pdftitle={" + meta["title"] + "}, pdfauthor={" + meta["author"] + "}}",
          r"\usepackage{microtype}", r"\newtheorem{proposition}{Proposition}",
          r"\title{" + tex_inline(meta["title"]) + "}",
          r"\author{" + tex_inline(meta["author"]) + (r"\\ \small " + tex_inline(meta["affiliation"]) if meta.get("affiliation") else "") + "}",
